@@ -1,3 +1,5 @@
+-- I recommend using the DemoWindow to see all the features, this is a snippet example of it being used
+
 local meteor = loadstring(game:HttpGet("https://raw.githubusercontent.com/IdkRandomUsernameok/PublicLibraries/refs/heads/main/Libraries/Meteor.lua"))()
 local lp = game:GetService("Players").LocalPlayer
 local lighting = game:GetService("Lighting")
