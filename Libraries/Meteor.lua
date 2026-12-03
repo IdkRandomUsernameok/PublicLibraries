@@ -1,4 +1,8 @@
-
+--[[
+    Copyright (c) 2026 IdkRandomUsernameok
+    Licensed under the PolyForm Strict License 1.0.0.
+    https://raw.githubusercontent.com/IdkRandomUsernameok/PublicLibraries/refs/heads/main/LICENSE.md
+]]
 
 --[=[
 @class Meteor
