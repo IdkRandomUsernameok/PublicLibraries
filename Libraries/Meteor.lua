@@ -4,1584 +4,1455 @@
     https://raw.githubusercontent.com/IdkRandomUsernameok/PublicLibraries/refs/heads/main/LICENSE.md
 ]]
 
---[=[
-@class Meteor
-Meteor UI library and demo window.
-]=]
+--[[
+    
+    [ Documentation ]
 
-local players = game:GetService("Players")
-local runservice = game:GetService("RunService")
-local userinputservice = game:GetService("UserInputService")
-local tweenservice = game:GetService("TweenService")
-local httpservice = game:GetService("HttpService")
-local textservice = game:GetService("TextService")
-local guiservice = game:GetService("GuiService")
-local textchatservice = game:GetService("TextChatService")
+Init Example:
+local Meteor = loadstring(game:HttpGet("https://raw.githubusercontent.com/IdkRandomUsernameok/PublicLibraries/refs/heads/main/Libraries/Meteor.lua"))()
+Meteor.Init()
+Meteor.SetOpen(true)
 
-local lp = players.LocalPlayer
+Init creates the Modules, Config, GUI, HUD, Friends and Profiles tabs by default.
+Only one tab is selected at a time. Default module settings are displayed inline and
+expanded. Left-click a module to toggle it; right-click or hold to open its settings
+screen. Many preset modules describe Minecraft features and are settings-only; they
+do not implement those features in Roblox.
 
-local meteor = {}
+Choose or remove default tabs and change module display before calling Init:
+Meteor.Init(nil, nil, {
+DefaultTabs = true,
+Tabs = { Modules = true, Config = true, GUI = false, HUD = true, Friends = false, Profiles = true },
+InlineModuleSettings = true,
+})
+Set any tab to false to hide it. Omitted tabs remain visible. Set a tab to a string to rename it, e.g. Tabs = { GUI = "Appearance" }.
+Set DefaultTabs = false
+to remove ALL preset top buttons and build your own. Set InlineModuleSettings = false
+for compact modules with settings available by right-click or hold. These options
+are read when widgets are created; choose them before Init. Init's first parameter is
+an optional GUI parent; its second is an optional cycle signal (false for manual cycles).
+Call Init once per loaded instance. Re-executing and initializing shuts down the prior
+instance. The bundled default demo is already connected: do not connect ShowDemoWindow
+again unless DefaultTabs is false.
 
-local internal = (function(meteor)
---[=[
-@class Internal
-An internal class within Meteor containing all the backend data and functions for Meteor to operate.
-It is recommended that you don't generally interact with Internal unless you understand what you are doing.
-]=]
-local internal = {}
+MAKE CUSTOM TOP BUTTONS, WINDOWS, MODULES AND SETTINGS
+local Meteor = loadstring(game:HttpGet("https://raw.githubusercontent.com/IdkRandomUsernameok/PublicLibraries/refs/heads/main/Libraries/Meteor.lua"))()
+Meteor.Init(nil, nil, { DefaultTabs = false, InlineModuleSettings = true })
+local Enabled = Meteor.State(false)
+local Speed = Meteor.State(16)
+local Mode = Meteor.State("Normal")
+local EnabledOption = Meteor.State(true)
+local Message = Meteor.State("hello")
+local Color = Meteor.State(Color3.fromRGB(255, 255, 255))
+local Bind = Meteor.State(Enum.KeyCode.Unknown)
+local Selected = Meteor.State({})
 
+Meteor:Connect(function()
+Meteor.Tab({ "Movement" })
+Meteor.Window({ "Movement", 320 })
+local Module = Meteor.Module({ "Speed", "Example module", "16" }, { IsEnabled = Enabled })
+Meteor.Group({ "General" })
+Meteor.Slider({ "Speed", 1, 0, 100, 0, "Walk speed" }, { number = Speed })
+Meteor.Checkbox({ "Example", "Example toggle" }, { IsChecked = EnabledOption })
+Meteor.Dropdown({ "Mode", { "Normal", "Fast" } }, { value = Mode })
+Meteor.InputText({ "Message", "Type here" }, { text = Message })
+Meteor.ColorPicker({ "Color", false }, { color = Color })
+Meteor.Keybind({ "Key" }, { key = Bind })
+Meteor.List({ "Choices", { "One", "Two" } }, { selected = Selected })
+Meteor.End()
+Meteor.End()
+Meteor.End()
+Meteor.End()
 
+Meteor.Tab({ "My Settings" })
+Meteor.Window({ "Options", 400, nil, nil, true })
+Meteor.Group({ "General" })
+Meteor.Text({ "Settings can go directly inside a window or group too." })
+Meteor.Slider({ "Speed", 1, 0, 100, 0 }, { number = Speed })
+if Meteor.Button({ "Print" }).clicked() then print(Speed.value) end
+Meteor.End()
+Meteor.End()
+Meteor.End()
+end)
+Meteor.SetOpen(true)
 
+The module itself does not perform gameplay actions. Read Enabled.value and Speed.value
+from your own logic and clean up connections and changed properties on re-execution.
+Call Meteor.End() once for each Tab, Window, Module, Group, or SameLine opened. State
+keys are case-sensitive. Meteor.State accepts an optional profile path as its second
+argument. State methods are :set(value), :get(), :reset(), and :OnChange(callback).
+A widget's event functions are called with dot syntax, e.g. Button.clicked().
 
+WIDGETS AND ARGUMENTS
+Tab({Text}) opens a top button and page.
+Window({Title, Width, Position, Icon, Centered, MaxHeight, NoPadding, Padding}) creates a window.
+Module({Text, Description, Info}, {IsEnabled, keybind, ToggleOnRelease, ChatFeedback, IsFavorite}) creates a toggleable module.
+Group({Text, DefaultCollapsed}, {IsOpened}) creates a collapsible section.
+SameLine({Spacing, Alignment}) lays out child widgets horizontally; alignment may be Left, Center, Right, or SpaceBetween.
+Text({Text, Color, Title}) displays text; Separator({Text}) displays a separator.
+Button({Text, ConfirmText, Width, Tooltip}), Plus({Tooltip, Confirm}), and Minus({Tooltip, Confirm}) expose .clicked().
+Checkbox({Text, Tooltip}, {IsChecked}) is a boolean setting.
+Slider({Text, Increment, Min, Max, Decimals, Tooltip, SliderMin, SliderMax, NoSlider}, {number}) is a number setting.
+InputText({Text, Placeholder, Tooltip}, {text}) edits text.
+Dropdown({Text, Options, Tooltip}, {value}) selects one option.
+Keybind({Text, Tooltip}, {key}) edits an Enum.KeyCode or Enum.UserInputType.
+ColorPicker({Text, UseAlpha, Tooltip}, {color, transparency, rainbow}) edits color.
+List({Text, Options, Tooltip}, {selected}) edits an array of selected items.
+SearchWindow({Position, Icon}) and FavoritesWindow({Position, Icon}) add module search and favorites windows.
+HudText({Name, Text, Anchor, Offset}, {position}) displays HUD text.
+ActiveModules({Name, Sort, ColorMode, ShowInfo, ShowKeybind, FlatColor, Anchor, Offset, RainbowSpeed, RainbowSpread, Background}) displays enabled modules.
+Image({Image, Size}) displays an image. Meteor.SetHudEditing(true) opens the HUD editor.
+Use Meteor.PushId(uniqueValue) and Meteor.PopId() around repeated widgets in loops.
+Meteor.Args and Meteor.Events expose available named arguments and event names.
 
+DEFAULT PAGES
+Modules: categories, module toggles and settings, search and favorites.
+Config: behavior and client settings. GUI: theme, scale, colors and layout.
+HUD: HUD elements and editor. Friends: whitelist. Profiles: create, save, load and delete.
+Profiles use executor filesystem functions when available; otherwise storage is in memory.
+]]
 
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local HttpService = game:GetService("HttpService")
+local TextService = game:GetService("TextService")
+local GuiService = game:GetService("GuiService")
+local TextChatService = game:GetService("TextChatService")
 
-internal._version = "26.2-35"
+local Lp = Players.LocalPlayer
 
-internal._started = false
-internal._shutdown = false
-internal._cycleTick = 0
-internal._deltaTime = 0
+local Meteor = {}
 
+local Internal = (function(Meteor)
 
-internal._globalRefreshRequested = false
+local Internal = {}
 
+Internal.Version = "1.5"
 
-internal._widgetClasses = {}
-internal._VDOM = {}
-internal._lastVDOM = {}
-internal._stack = {}
-internal._rootInstance = nil
-internal._layers = {}
-internal._rootWidget = {
+Internal.Started = false
+Internal.Shutdown = false
+Internal.CycleTick = 0
+Internal.DeltaTime = 0
+
+Internal.GlobalRefreshRequested = false
+
+Internal.WidgetClasses = {}
+Internal.VDOM = {}
+Internal.LastVDOM = {}
+Internal.Stack = {}
+Internal.RootInstance = nil
+Internal.Layers = {}
+Internal.RootWidget = {
 ID = "R",
 type = "Root",
 Instance = nil,
-lastCycleTick = 0,
+LastCycleTick = 0,
 _order = 0,
 }
 
+Internal.RootConfig = {}
+Internal.Config = Internal.RootConfig
+Internal.ConfigStack = {}
 
-internal._rootConfig = {}
-internal._config = internal._rootConfig
-internal._configStack = {}
+Internal.UsedIDs = {}
+Internal.PushedIds = {}
+Internal.NextWidgetId = nil
 
+Internal.States = {}
 
-internal._usedIDs = {}
-internal._pushedIds = {}
-internal._nextWidgetId = nil
+Internal.ConnectedFunctions = {}
+Internal.PostCycleCallbacks = {}
+Internal.Connections = {}
+Internal.LastError = nil
 
+Internal.Open = false
+Internal.Modules = {}
+Internal.Tabs = {}
+Internal.SelectedTab = nil
+Internal.ScreenStack = {}
+Internal.Popup = nil
+Internal.Drag = nil
+Internal.CaptureKey = nil
+Internal.TooltipTarget = nil
+Internal.DirtyTables = {}
+Internal.DirtyWindows = {}
+Internal.NoConfigDepth = 0
+Internal.HudEditing = false
 
-internal._states = {}
+local StateClass = {}
+StateClass.__index = StateClass
 
-
-internal._connectedFunctions = {}
-internal._postCycleCallbacks = {}
-internal._connections = {}
-internal._lastError = nil
-
-
-internal._open = false
-internal._modules = {}
-internal._tabs = {}
-internal._selectedTab = nil
-internal._screenStack = {}
-internal._popup = nil
-internal._drag = nil
-internal._captureKey = nil
-internal._tooltipTarget = nil
-internal._dirtyTables = {}
-internal._dirtyWindows = {}
-internal._noConfigDepth = 0
-internal._hudEditing = false
-
-
-
-
-
-
-
---[=[
-@class State
-This class wraps a value in getters and setters, its main purpose is to allow primatives to be passed as objects.
-Constructors for this class are available in Meteor.
-
-```lua
-local state = Meteor.State(0) -- we initialise the state with a value of 0
-
--- these are equivalent. Ideally you should use `:get()` and ignore `.value`.
-print(state:get())
-print(state.value)
-
-state:set(state:get() + 1) -- increments the state by getting the current value and adding 1.
-
-state:onChange(function(newValue)
-print(`The value of the state is now: {newValue}`)
-end)
-```
-
-A state given a config path (`Meteor.State(0, "My Module.Value")`) is saved in profiles.
-]=]
-local stateclass = {}
-stateclass.__index = stateclass
-
---[=[
-@within State
-@method get<T>
-@return T
-
-Returns the states current value.
-]=]
-function stateclass:get()
+function StateClass:get()
 return self.value
 end
 
---[=[
-@within State
-@method set<T>
-@param newValue T
-@param force boolean? -- force an update to all connections
-@return T
+function StateClass:set(NewValue2, Force)
 
-Allows the caller to assign the state object a new value, and returns the new value.
-]=]
-function stateclass:set(newvalue2, force)
-
-local same = newvalue2 == self.value
-if same and force ~= true then
+local Same = NewValue2 == self.value
+if Same and Force ~= true then
 
 return self.value
 end
-self.value = newvalue2
-self.lastChangeTick = internal._cycleTick
-for _, widget in self.ConnectedWidgets do
-if widget.lastCycleTick ~= -1 then
-internal._widgetClasses[widget.type].UpdateState(widget)
+self.value = NewValue2
+self.LastChangeTick = Internal.CycleTick
+for v, Widget in self.ConnectedWidgets do
+if Widget.LastCycleTick ~= -1 then
+Internal.WidgetClasses[Widget.type].UpdateState(Widget)
 end
 end
-for _, callback in self.ConnectedFunctions do
-callback(newvalue2)
+for v, Callback in self.ConnectedFunctions do
+Callback(NewValue2)
 end
 if self.ConfigPath ~= nil then
-internal._configDirty = true
+Internal.ConfigDirty = true
 end
 return self.value
 end
 
---[=[
-@within State
-@method onChange<T>
-@param callback (newValue: T) -> ()
-@return () -> ()
-
-Allows the caller to connect a callback which is called when the states value is changed.
-Returns a function which disconnects the callback.
-]=]
-function stateclass:onChange(callback)
-local connectionindex = #self.ConnectedFunctions + 1
-self.ConnectedFunctions[connectionindex] = callback
+function StateClass:OnChange(Callback)
+local ConnectionIndex = #self.ConnectedFunctions + 1
+self.ConnectedFunctions[ConnectionIndex] = Callback
 return function()
-self.ConnectedFunctions[connectionindex] = nil
+self.ConnectedFunctions[ConnectionIndex] = nil
 end
 end
 
---[=[
-@within State
-@method changed<T>
-@return boolean
-
-Returns true if the state was changed on this frame.
-]=]
-function stateclass:changed()
-return self.lastChangeTick + 1 == internal._cycleTick
+function StateClass:changed()
+return self.LastChangeTick + 1 == Internal.CycleTick
 end
 
---[=[
-@within State
-@method reset<T>
-@return T
-
-Sets the state back to the value it was created with.
-]=]
-function stateclass:reset()
-local default = self.default
-if type(default) == "table" then
-default = internal._deepCopy(default)
+function StateClass:reset()
+local Default = self.default
+if type(Default) == "table" then
+Default = Internal.DeepCopy(Default)
 end
-return self:set(default, true)
+return self:set(Default, true)
 end
 
-internal.StateClass = stateclass
+Internal.StateClass = StateClass
 
-function internal._newState(initialvalue)
-local default = initialvalue
-if type(default) == "table" then
-default = internal._deepCopy(default)
+function Internal.NewState(InitialValue)
+local Default = InitialValue
+if type(Default) == "table" then
+Default = Internal.DeepCopy(Default)
 end
 return setmetatable({
-value = initialvalue,
-default = default,
+value = InitialValue,
+default = Default,
 ConnectedWidgets = {},
 ConnectedFunctions = {},
-lastChangeTick = 0,
-}, stateclass)
+LastChangeTick = 0,
+}, StateClass)
 end
 
-
-
-
-
-
-
---[=[
-@within Internal
-@function _cycle
-
-Called every frame to handle all of the widget management. Any previous frame data is ammended and everything updates.
-]=]
-function internal._cycle(dt)
-if meteor.Disabled or internal._shutdown then
+function Internal.Cycle(Dt)
+if Meteor.Disabled or Internal.Shutdown then
 return
 end
-internal._deltaTime = dt
+Internal.DeltaTime = Dt
 
-if internal._globalRefreshRequested then
+if Internal.GlobalRefreshRequested then
 
-internal._globalRefreshRequested = false
-for _, widget in internal._VDOM do
-if widget ~= internal._rootWidget then
-internal._DiscardWidget(widget)
+Internal.GlobalRefreshRequested = false
+for v, Widget in Internal.VDOM do
+if Widget ~= Internal.RootWidget then
+Internal.DiscardWidget(Widget)
 end
 end
-internal._VDOM = { R = internal._rootWidget }
-end
-
-if internal._tickAutosave then
-internal._tickAutosave(dt or 0)
+Internal.VDOM = { R = Internal.RootWidget }
 end
 
-internal._cycleTick += 1
-internal._rootWidget.lastCycleTick = internal._cycleTick
-internal._rootWidget._order = 0
-internal._lastVDOM = internal._VDOM
-internal._VDOM = { R = internal._rootWidget }
-table.clear(internal._usedIDs)
-internal._stack = { internal._rootWidget }
-internal._noConfigDepth = 0
-internal._config = internal._rootConfig
-table.clear(internal._configStack)
-
-local errored = false
-for _, callback in internal._connectedFunctions do
-local success, result = xpcall(callback, debug.traceback)
-if not success then
-errored = true
-if result ~= internal._lastError then
-internal._lastError = result
-warn("[Meteor] error in connected function:\n" .. tostring(result))
-end
-end
-if #internal._stack ~= 1 then
-if not success then
-
-elseif #internal._stack > 1 then
-warn(`[Meteor] Too few Meteor.End() calls: {#internal._stack - 1} container(s) left open.`)
-end
-internal._stack = { internal._rootWidget }
-end
-if #internal._pushedIds ~= 0 then
-if success then
-warn("[Meteor] Meteor.PushId() was called without a matching Meteor.PopId().")
-end
-table.clear(internal._pushedIds)
-end
-internal._noConfigDepth = 0
-end
-if not errored then
-internal._lastError = nil
+if Internal.TickAutosave then
+Internal.TickAutosave(Dt or 0)
 end
 
+Internal.CycleTick += 1
+Internal.RootWidget.LastCycleTick = Internal.CycleTick
+Internal.RootWidget._order = 0
+Internal.LastVDOM = Internal.VDOM
+Internal.VDOM = { R = Internal.RootWidget }
+table.clear(Internal.UsedIDs)
+Internal.Stack = { Internal.RootWidget }
+Internal.NoConfigDepth = 0
+Internal.Config = Internal.RootConfig
+table.clear(Internal.ConfigStack)
 
-for id2, widget in internal._lastVDOM do
-if widget.lastCycleTick ~= internal._cycleTick and widget.lastCycleTick ~= -1 then
-if errored then
+local Errored = false
+for v, Callback in Internal.ConnectedFunctions do
+local Success, Result = xpcall(Callback, debug.traceback)
+if not Success then
+Errored = true
+if Result ~= Internal.LastError then
+Internal.LastError = Result
+do end
+end
+end
+if #Internal.Stack ~= 1 then
+if not Success then
 
-internal._VDOM[id2] = widget
+elseif #Internal.Stack > 1 then
+do end
+end
+Internal.Stack = { Internal.RootWidget }
+end
+if #Internal.PushedIds ~= 0 then
+if Success then
+do end
+end
+table.clear(Internal.PushedIds)
+end
+Internal.NoConfigDepth = 0
+end
+if not Errored then
+Internal.LastError = nil
+end
+
+for Id, Widget in Internal.LastVDOM do
+if Widget.LastCycleTick ~= Internal.CycleTick and Widget.LastCycleTick ~= -1 then
+if Errored then
+
+Internal.VDOM[Id] = Widget
 else
-internal._DiscardWidget(widget)
+Internal.DiscardWidget(Widget)
 end
 end
 end
 
-for _, callback in internal._postCycleCallbacks do
-local success, result = pcall(callback)
-if not success then
-warn("[Meteor] post cycle error: " .. tostring(result))
+for v, Callback in Internal.PostCycleCallbacks do
+local Success, Result = pcall(Callback)
+if not Success then
+do end
 end
 end
 end
 
---[=[
-@within Internal
-@function WidgetConstructor
-@param type string -- name used to denote the widget class.
-@param widgetClass table -- table of methods for the new widget.
-
-For each widget, a widget class is created which handles all the operations of a widget. This removes the class nature
-of widgets, and simplifies the available functions which can be applied to any widget. The widgets themselves are
-dumb tables containing all the data but no methods to handle any of the data apart from events.
-
-Required keys: `Generate`, `Update`, `Discard`.
-Required for widgets with children: `ChildAdded`.
-Required for widgets with state: `GenerateState`, `UpdateState`.
-]=]
-function internal.WidgetConstructor(type2, widgetclass)
-widgetclass.hasState = widgetclass.hasState == true
-widgetclass.hasChildren = widgetclass.hasChildren == true
-widgetclass.Args = widgetclass.Args or {}
-widgetclass.Events = widgetclass.Events or {}
-widgetclass.Update = widgetclass.Update or internal._NoOp
-widgetclass.Discard = widgetclass.Discard or function(widget)
-widget.Instance:Destroy()
+function Internal.WidgetConstructor(Type, WidgetClass)
+WidgetClass.HasState = WidgetClass.HasState == true
+WidgetClass.HasChildren = WidgetClass.HasChildren == true
+WidgetClass.Args = WidgetClass.Args or {}
+WidgetClass.Events = WidgetClass.Events or {}
+WidgetClass.Update = WidgetClass.Update or Internal.NoOp
+WidgetClass.Discard = WidgetClass.Discard or function(Widget)
+Widget.Instance:Destroy()
 end
-if widgetclass.hasState then
-assert(widgetclass.GenerateState, `widget {type2} has state but no GenerateState`)
-assert(widgetclass.UpdateState, `widget {type2} has state but no UpdateState`)
+if WidgetClass.HasState then
+assert(WidgetClass.GenerateState, `widget {Type} has state but no GenerateState`)
+assert(WidgetClass.UpdateState, `widget {Type} has state but no UpdateState`)
 else
-widgetclass.UpdateState = widgetclass.UpdateState or internal._NoOp
+WidgetClass.UpdateState = WidgetClass.UpdateState or Internal.NoOp
 end
-if widgetclass.hasChildren then
-assert(widgetclass.ChildAdded, `widget {type2} has children but no ChildAdded`)
+if WidgetClass.HasChildren then
+assert(WidgetClass.ChildAdded, `widget {Type} has children but no ChildAdded`)
 end
-internal._widgetClasses[type2] = widgetclass
-meteor.Args[type2] = widgetclass.Args
+Internal.WidgetClasses[Type] = WidgetClass
+Meteor.Args[Type] = WidgetClass.Args
 
-
-if type2 ~= "Root" then
-meteor[type2] = function(arguments, states)
-return internal._Insert(type2, arguments, states)
+if Type ~= "Root" then
+Meteor[Type] = function(Arguments, States)
+return Internal.Insert(Type, Arguments, States)
 end
-end
-
-local argnames = {}
-for name in widgetclass.Args do
-table.insert(argnames, name)
-end
-widgetclass._argNames = argnames
-
-local eventnames = {}
-for name in widgetclass.Events do
-table.insert(eventnames, name)
-end
-meteor.Events[type2] = eventnames
 end
 
-function internal._NoOp() end
-
---[=[
-@within Internal
-@function _Insert
-@param widgetType string -- name of widget class.
-@param arguments { [string]: number } -- arguments of the widget.
-@param states { [string]: States }? -- states of the widget.
-@return Widget -- the widget.
-
-Every widget is created through _Insert. An ID is generated based on the line of the calling code and is used to
-find the previous frame widget if it exists. If no widget exists, a new one is created.
-]=]
-function internal._Insert(widgettype, args, states)
-local id2 = internal._getID(3)
-local widgetclass = internal._widgetClasses[widgettype]
-local parentwidget = internal._stack[#internal._stack]
-
-if args ~= nil and type(args) ~= "table" then
-error(`[Meteor] arguments to Meteor.{widgettype} must be a table, got {typeof(args)}.`, 3)
+local ArgNames = {}
+for Name in WidgetClass.Args do
+table.insert(ArgNames, Name)
 end
-args = args or {}
-local arguments = {}
-for name, index in widgetclass.Args do
-local value = args[index]
-if value == nil then
-value = args[name]
+WidgetClass._argNames = ArgNames
+
+local EventNames = {}
+for Name in WidgetClass.Events do
+table.insert(EventNames, Name)
 end
-arguments[name] = value
+Meteor.Events[Type] = EventNames
 end
 
-local widget = internal._lastVDOM[id2]
-if widget == internal._rootWidget then
-widget = nil
+function Internal.NoOp() end
+
+function Internal.Insert(WidgetType, Args, States)
+local Id = Internal.GetID(3)
+local WidgetClass = Internal.WidgetClasses[WidgetType]
+local ParentWidget = Internal.Stack[#Internal.Stack]
+
+if Args ~= nil and type(Args) ~= "table" then
+error(`[Meteor] arguments to Meteor.{WidgetType} must be a table, got {typeof(Args)}.`, 3)
 end
-if widget ~= nil and (widget.type ~= widgettype or widget.parentWidget ~= parentwidget or widget.lastCycleTick == -1) then
-if widget.lastCycleTick ~= -1 then
-internal._DiscardWidget(widget)
+Args = Args or {}
+local Arguments = {}
+for Name, Index in WidgetClass.Args do
+local Value3 = Args[Index]
+if Value3 == nil then
+Value3 = Args[Name]
 end
-widget = nil
+Arguments[Name] = Value3
 end
 
-if widget == nil then
-widget = internal._GenNewWidget(widgettype, arguments, states, id2, parentwidget)
+local Widget = Internal.LastVDOM[Id]
+if Widget == Internal.RootWidget then
+Widget = nil
+end
+if Widget ~= nil and (Widget.type ~= WidgetType or Widget.ParentWidget ~= ParentWidget or Widget.LastCycleTick == -1) then
+if Widget.LastCycleTick ~= -1 then
+Internal.DiscardWidget(Widget)
+end
+Widget = nil
+end
+
+if Widget == nil then
+Widget = Internal.GenNewWidget(WidgetType, Arguments, States, Id, ParentWidget)
 else
-if widgetclass.hasState and states then
-local statechanged = false
-for statename, state in states do
-if widget.state[statename] ~= state then
-if widget.state[statename] then
-widget.state[statename].ConnectedWidgets[id2] = nil
+if WidgetClass.HasState and States then
+local StateChanged = false
+for StateName, State in States do
+if Widget.state[StateName] ~= State then
+if Widget.state[StateName] then
+Widget.state[StateName].ConnectedWidgets[Id] = nil
 end
-widget.state[statename] = state
-state.ConnectedWidgets[id2] = widget
-statechanged = true
-end
-end
-if statechanged then
-widgetclass.UpdateState(widget)
+Widget.state[StateName] = State
+State.ConnectedWidgets[Id] = Widget
+StateChanged = true
 end
 end
-if not internal._deepCompare(widget.arguments, arguments) then
-widget.arguments = arguments
-widgetclass.Update(widget)
+if StateChanged then
+WidgetClass.UpdateState(Widget)
 end
 end
-
-widget.lastCycleTick = internal._cycleTick
-internal._VDOM[id2] = widget
-
-parentwidget._order = (parentwidget._order or 0) + 1
-local instance = widget.Instance
-if instance and instance.LayoutOrder ~= parentwidget._order then
-instance.LayoutOrder = parentwidget._order
-end
-
-if widgetclass.hasState and internal._noConfigDepth == 0 then
-internal._registerWidgetConfig(widget)
-end
-if widgetclass.OnInsert then
-widgetclass.OnInsert(widget)
-end
-if widgetclass.hasChildren then
-widget._order = 0
-table.insert(internal._stack, widget)
-end
-
-return widget
-end
-
---[=[
-@within Internal
-@function _GenNewWidget
-@param widgetType string
-@param arguments { [string]: any } -- arguments of the widget.
-@param states { [string]: State<any> }? -- states of the widget.
-@param ID ID -- id of the new widget. Determined in `Internal._Insert`
-@return Widget -- the newly created widget.
-
-All widgets are created as tables with properties. The widget class contains the functions to create the UI instances and
-update the widget or change state.
-]=]
-function internal._GenNewWidget(widgettype, arguments, states, id2, parentwidget)
-local widgetclass = internal._widgetClasses[widgettype]
-
-local widget = {}
-widget.ID = id2
-widget.type = widgettype
-widget.parentWidget = parentwidget
-widget.arguments = arguments
-widget.lastCycleTick = internal._cycleTick
-widget.Config = internal._config
-widget._connections = {}
-
-for eventname, event in widgetclass.Events do
-event.Init(widget)
-widget[eventname] = function()
-return event.Get(widget)
+if not Internal.DeepCompare(Widget.arguments, Arguments) then
+Widget.arguments = Arguments
+WidgetClass.Update(Widget)
 end
 end
 
-if widgetclass.hasState then
-widget.state = {}
-if states then
-for statename, state in states do
-widget.state[statename] = state
-state.ConnectedWidgets[id2] = widget
+Widget.LastCycleTick = Internal.CycleTick
+Internal.VDOM[Id] = Widget
+
+ParentWidget._order = (ParentWidget._order or 0) + 1
+local Instance2 = Widget.Instance
+if Instance2 and Instance2.LayoutOrder ~= ParentWidget._order then
+Instance2.LayoutOrder = ParentWidget._order
+end
+
+if WidgetClass.HasState and Internal.NoConfigDepth == 0 then
+Internal.RegisterWidgetConfig(Widget)
+end
+if WidgetClass.OnInsert then
+WidgetClass.OnInsert(Widget)
+end
+if WidgetClass.HasChildren then
+Widget._order = 0
+table.insert(Internal.Stack, Widget)
+end
+
+return Widget
+end
+
+function Internal.GenNewWidget(WidgetType, Arguments, States, Id, ParentWidget)
+local WidgetClass = Internal.WidgetClasses[WidgetType]
+
+local Widget = {}
+Widget.ID = Id
+Widget.type = WidgetType
+Widget.ParentWidget = ParentWidget
+Widget.arguments = Arguments
+Widget.LastCycleTick = Internal.CycleTick
+Widget.Config = Internal.Config
+Widget._connections = {}
+
+for EventName, Event in WidgetClass.Events do
+Event.Init(Widget)
+Widget[EventName] = function()
+return Event.Get(Widget)
+end
+end
+
+if WidgetClass.HasState then
+Widget.state = {}
+if States then
+for StateName, State in States do
+Widget.state[StateName] = State
+State.ConnectedWidgets[Id] = Widget
 end
 end
 end
 
-widget.Instance = widgetclass.Generate(widget)
-local parentinstance
-if widgetclass.Layer then
+Widget.Instance = WidgetClass.Generate(Widget)
+local ParentInstance
+if WidgetClass.Layer then
 
-parentinstance = internal._layers[widgetclass.Layer]
+ParentInstance = Internal.Layers[WidgetClass.Layer]
 else
-local parentclass = internal._widgetClasses[parentwidget.type]
-parentinstance = parentclass.ChildAdded(parentwidget, widget)
+local ParentClass = Internal.WidgetClasses[ParentWidget.type]
+ParentInstance = ParentClass.ChildAdded(ParentWidget, Widget)
 end
-if widget.Instance.Parent == nil then
-widget.Instance.Parent = parentinstance
+if Widget.Instance.Parent == nil then
+Widget.Instance.Parent = ParentInstance
 end
 
-if widgetclass.hasState then
-widgetclass.GenerateState(widget)
-widgetclass.Update(widget)
-widgetclass.UpdateState(widget)
+if WidgetClass.HasState then
+WidgetClass.GenerateState(Widget)
+WidgetClass.Update(Widget)
+WidgetClass.UpdateState(Widget)
 else
-widgetclass.Update(widget)
+WidgetClass.Update(Widget)
 end
 
-return widget
+return Widget
 end
 
---[=[
-@within Internal
-@function _DiscardWidget
-@param widgetToDiscard Widget
-
-Destroys the widget instance and updates any parent. This happens if the widget was not called in the
-previous frame. There is no code which needs to update any widget tables since they are already reset
-at the start before discarding happens.
-]=]
-function internal._DiscardWidget(widgettodiscard)
-if widgettodiscard.lastCycleTick == -1 then
+function Internal.DiscardWidget(WidgetToDiscard)
+if WidgetToDiscard.LastCycleTick == -1 then
 return
 end
-widgettodiscard.lastCycleTick = -1
-local widgetclass = internal._widgetClasses[widgettodiscard.type]
-widgetclass.Discard(widgettodiscard)
-if widgettodiscard.state then
-for _, state in widgettodiscard.state do
-state.ConnectedWidgets[widgettodiscard.ID] = nil
+WidgetToDiscard.LastCycleTick = -1
+local WidgetClass = Internal.WidgetClasses[WidgetToDiscard.type]
+WidgetClass.Discard(WidgetToDiscard)
+if WidgetToDiscard.state then
+for v, State in WidgetToDiscard.state do
+State.ConnectedWidgets[WidgetToDiscard.ID] = nil
 end
 end
-for _, connection in widgettodiscard._connections do
-connection:Disconnect()
+for v, Connection in WidgetToDiscard._connections do
+Connection:Disconnect()
 end
-table.clear(widgettodiscard._connections)
-end
-
---[=[
-@within Internal
-@function _widgetState
-@param thisWidget Widget -- widget the state belongs to.
-@param stateName string
-@param initialValue any
-@return State<any> -- the state for the widget.
-
-Connects the state to the widget. If no state exists then a new one is created. Called for every state in every
-widget if the user does not provide a state.
-]=]
-function internal._widgetState(widget, statename, initialvalue)
-local id2 = widget.ID .. statename
-local state = internal._states[id2]
-if state == nil then
-state = internal._newState(initialvalue)
-internal._states[id2] = state
-end
-state.ConnectedWidgets[widget.ID] = widget
-return state
+table.clear(WidgetToDiscard._connections)
 end
 
---[=[
-@within Internal
-@function _defaultStates
+function Internal.WidgetState(Widget, StateName, InitialValue)
+local Id = Widget.ID .. StateName
+local State = Internal.States[Id]
+if State == nil then
+State = Internal.NewState(InitialValue)
+Internal.States[Id] = State
+end
+State.ConnectedWidgets[Widget.ID] = Widget
+return State
+end
 
-Helper used in GenerateState; fills in every state the user did not provide.
-]=]
-function internal._defaultStates(widget, defaults)
-for statename, initialvalue in defaults do
-if widget.state[statename] == nil then
-widget.state[statename] = internal._widgetState(widget, statename, initialvalue)
+function Internal.DefaultStates(Widget, Defaults)
+for StateName, InitialValue in Defaults do
+if Widget.state[StateName] == nil then
+Widget.state[StateName] = Internal.WidgetState(Widget, StateName, InitialValue)
 end
 end
 end
 
---[=[
-@within Internal
-@function _getID
-@param levelsToIgnore number -- used to skip over internal calls to `_getID`.
-@return ID
-
-Generates a unique ID for each widget which is based on the line that the widget is
-created from. This ensures that the function is heuristic and always returns the same
-id for the same widget.
-]=]
-function internal._getID(levelstoignore)
-if internal._nextWidgetId then
-local id2 = internal._nextWidgetId
-internal._nextWidgetId = nil
-return id2
+function Internal.GetID(LevelsToIgnore)
+if Internal.NextWidgetId then
+local Id = Internal.NextWidgetId
+Internal.NextWidgetId = nil
+return Id
 end
 
-local i = 1 + (levelstoignore or 1)
-local id2 = ""
-local levelinfo = debug.info(i, "l")
-while levelinfo ~= -1 and levelinfo ~= nil do
-id2 ..= "+" .. levelinfo
-i += 1
-levelinfo = debug.info(i, "l")
+local I = 1 + (LevelsToIgnore or 1)
+local Id = ""
+local LevelInfo = debug.info(I, "l")
+while LevelInfo ~= -1 and LevelInfo ~= nil do
+Id ..= "+" .. LevelInfo
+I += 1
+LevelInfo = debug.info(I, "l")
 end
 
-
-
-local pushed = if #internal._pushedIds == 0 then "" else ":" .. table.concat(internal._pushedIds, "\\")
-local key = id2 .. pushed
-local discriminator = (internal._usedIDs[key] or 0) + 1
-internal._usedIDs[key] = discriminator
-return id2 .. ":" .. discriminator .. pushed
+local Pushed = if #Internal.PushedIds == 0 then "" else ":" .. table.concat(Internal.PushedIds, "\\")
+local Key = Id .. Pushed
+local Discriminator = (Internal.UsedIDs[Key] or 0) + 1
+Internal.UsedIDs[Key] = Discriminator
+return Id .. ":" .. Discriminator .. Pushed
 end
 
-function internal._deepCompare(t1, t2)
-if t1 == t2 then
+function Internal.DeepCompare(T1, T2)
+if T1 == T2 then
 return true
 end
-if type(t1) ~= "table" or type(t2) ~= "table" then
+if type(T1) ~= "table" or type(T2) ~= "table" then
 return false
 end
-for key, value1 in t1 do
-local value2 = t2[key]
-if type(value1) == "table" then
-if not internal._deepCompare(value1, value2) then
+for Key, Value1 in T1 do
+local Value2 = T2[Key]
+if type(Value1) == "table" then
+if not Internal.DeepCompare(Value1, Value2) then
 return false
 end
-elseif value1 ~= value2 then
+elseif Value1 ~= Value2 then
 return false
 end
 end
-for key in t2 do
-if t1[key] == nil then
+for Key in T2 do
+if T1[Key] == nil then
 return false
 end
 end
 return true
 end
 
-
-
-function internal._deepCopy(t)
-local ttype = typeof(t)
-if ttype ~= "table" then
-return t
+function Internal.DeepCopy(T)
+local TType = typeof(T)
+if TType ~= "table" then
+return T
 end
-local copy = {}
-for key, value in t do
-if typeof(value) == "table" then
-copy[key] = internal._deepCopy(value)
+local Copy = {}
+for Key, Value3 in T do
+if typeof(Value3) == "table" then
+Copy[Key] = Internal.DeepCopy(Value3)
 else
-copy[key] = value
+Copy[Key] = Value3
 end
 end
-return copy
+return Copy
 end
 
+Internal.Themed = {}
 
-
-
-
-
-
-
-
-
-
-internal._themed = {}
-
-function internal._sweepThemed()
-for instance in internal._themed do
-if instance.Parent == nil then
-internal._themed[instance] = nil
+function Internal.SweepThemed()
+for Instance2 in Internal.Themed do
+if Instance2.Parent == nil then
+Internal.Themed[Instance2] = nil
 end
 end
 end
 
-function internal._theme(instance, properties)
-local entry = internal._themed[instance]
-if entry == nil then
-entry = {}
-internal._themed[instance] = entry
+function Internal.Theme(Instance2, Properties)
+local Entry = Internal.Themed[Instance2]
+if Entry == nil then
+Entry = {}
+Internal.Themed[Instance2] = Entry
 end
-for property, key in properties do
-entry[property] = key
-local value = internal._config[key]
-if value ~= nil then
-instance[property] = value
-end
-end
-return instance
-end
-
-function internal._applyTheme()
-internal._sweepThemed()
-for instance, entry in internal._themed do
-for property, key in entry do
-local value = internal._rootConfig[key]
-if value ~= nil then
-instance[property] = value
+for Property, Key in Properties do
+Entry[Property] = Key
+local Value3 = Internal.Config[Key]
+if Value3 ~= nil then
+Instance2[Property] = Value3
 end
 end
-end
-internal._applyScale()
+return Instance2
 end
 
-function internal._applyScale()
-local layers = internal._layers
-if layers.Gui == nil then
+function Internal.ApplyTheme()
+Internal.SweepThemed()
+for Instance2, Entry in Internal.Themed do
+for Property, Key in Entry do
+local Value3 = Internal.RootConfig[Key]
+if Value3 ~= nil then
+Instance2[Property] = Value3
+end
+end
+end
+Internal.ApplyScale()
+end
+
+function Internal.ApplyScale()
+local Layers = Internal.Layers
+if Layers.Gui == nil then
 return
 end
-local scale = math.max(internal._rootConfig.Scale or 1, 0.1)
-layers.GuiScale.Scale = scale
-layers.Gui.Size = UDim2.fromScale(1 / scale, 1 / scale)
-local hudscale = math.max(internal._rootConfig.HudScale or 1, 0.1)
-layers.HudScale.Scale = hudscale
-layers.Hud.Size = UDim2.fromScale(1 / hudscale, 1 / hudscale)
+local Scale = math.max(Internal.RootConfig.Scale or 1, 0.1)
+Layers.GuiScale.Scale = Scale
+Layers.Gui.Size = UDim2.fromScale(1 / Scale, 1 / Scale)
+local HudScale = math.max(Internal.RootConfig.HudScale or 1, 0.1)
+Layers.HudScale.Scale = HudScale
+Layers.Hud.Size = UDim2.fromScale(1 / HudScale, 1 / HudScale)
 end
 
-
-function internal._isLiveConfigKey(key)
-return string.find(key, "Color$") ~= nil
-or string.find(key, "Transparency$") ~= nil
-or key == "Scale"
-or key == "HudScale"
-or key == "TextFont"
-or key == "TitleFont"
-or key == "ToggleKey"
-or key == "ShowTooltips"
-or key == "ModulesHelpText"
-or key == "HideHud"
-or key == "ShowMobileButton"
+function Internal.IsLiveConfigKey(Key)
+return string.find(Key, "Color$") ~= nil
+or string.find(Key, "Transparency$") ~= nil
+or Key == "Scale"
+or Key == "HudScale"
+or Key == "TextFont"
+or Key == "TitleFont"
+or Key == "ToggleKey"
+or Key == "ShowTooltips"
+or Key == "ModulesHelpText"
+or Key == "HideHud"
+or Key == "ShowMobileButton"
 end
 
+local Widgets = {}
+Internal.WidgetUtility = Widgets
 
-
-
-
-
-
-local widgets = {}
-internal._widgetUtility = widgets
-
-function widgets.new(classname, properties, children)
-local instance = Instance.new(classname)
-local parent = nil
-if properties then
-for property, value in properties do
-if property == "Parent" then
-parent = value
+function Widgets.New(ClassName, Properties, Children)
+local Instance2 = Instance.new(ClassName)
+local Parent = nil
+if Properties then
+for Property, Value3 in Properties do
+if Property == "Parent" then
+Parent = Value3
 else
-instance[property] = value
+Instance2[Property] = Value3
 end
 end
 end
-if children then
-for _, child in children do
-child.Parent = instance
+if Children then
+for v, Child in Children do
+Child.Parent = Instance2
 end
 end
-if parent then
-instance.Parent = parent
+if Parent then
+Instance2.Parent = Parent
 end
-return instance
-end
-
-function widgets.frame(properties)
-local frame = widgets.new("Frame", properties)
-if properties == nil or properties.BorderSizePixel == nil then
-frame.BorderSizePixel = 0
-end
-if properties == nil or properties.BackgroundTransparency == nil then
-frame.BackgroundTransparency = 1
-end
-return frame
+return Instance2
 end
 
-function widgets.button(properties)
-local button = widgets.new("TextButton", properties)
-button.AutoButtonColor = false
-button.BorderSizePixel = 0
-if properties == nil or properties.Text == nil then
-button.Text = ""
+function Widgets.Frame(Properties)
+local Frame = Widgets.New("Frame", Properties)
+if Properties == nil or Properties.BorderSizePixel == nil then
+Frame.BorderSizePixel = 0
 end
-if properties == nil or properties.BackgroundTransparency == nil then
-button.BackgroundTransparency = 1
+if Properties == nil or Properties.BackgroundTransparency == nil then
+Frame.BackgroundTransparency = 1
 end
-return button
+return Frame
 end
 
-function widgets.label(properties, title)
-local label = widgets.new("TextLabel", properties)
-label.BackgroundTransparency = 1
-label.BorderSizePixel = 0
-label.RichText = properties and properties.RichText or false
-internal._theme(label, {
-Font = if title then "TitleFont" else "TextFont",
-TextSize = if title then "TitleTextSize" else "TextSize",
+function Widgets.Button(Properties)
+local Button2 = Widgets.New("TextButton", Properties)
+Button2.AutoButtonColor = false
+Button2.BorderSizePixel = 0
+if Properties == nil or Properties.Text == nil then
+Button2.Text = ""
+end
+if Properties == nil or Properties.BackgroundTransparency == nil then
+Button2.BackgroundTransparency = 1
+end
+return Button2
+end
+
+function Widgets.Label(Properties, Title2)
+local Label2 = Widgets.New("TextLabel", Properties)
+Label2.BackgroundTransparency = 1
+Label2.BorderSizePixel = 0
+Label2.RichText = Properties and Properties.RichText or false
+Internal.Theme(Label2, {
+Font = if Title2 then "TitleFont" else "TextFont",
+TextSize = if Title2 then "TitleTextSize" else "TextSize",
 })
-if properties == nil or properties.TextColor3 == nil then
-internal._theme(label, { TextColor3 = if title then "TitleTextColor" else "TextColor" })
+if Properties == nil or Properties.TextColor3 == nil then
+Internal.Theme(Label2, { TextColor3 = if Title2 then "TitleTextColor" else "TextColor" })
 end
-return label
+return Label2
 end
 
-function widgets.UIListLayout(parent, filldirection, padding)
-return widgets.new("UIListLayout", {
-FillDirection = filldirection or Enum.FillDirection.Vertical,
+function Widgets.UIListLayout(Parent, FillDirection, Padding)
+return Widgets.New("UIListLayout", {
+FillDirection = FillDirection or Enum.FillDirection.Vertical,
 SortOrder = Enum.SortOrder.LayoutOrder,
-Padding = UDim.new(0, padding or 0),
-Parent = parent,
+Padding = UDim.new(0, Padding or 0),
+Parent = Parent,
 })
 end
 
-function widgets.UIPadding(parent, left, right, top, bottom)
-return widgets.new("UIPadding", {
-PaddingLeft = UDim.new(0, left or 0),
-PaddingRight = UDim.new(0, right or left or 0),
-PaddingTop = UDim.new(0, top or left or 0),
-PaddingBottom = UDim.new(0, bottom or top or left or 0),
-Parent = parent,
+function Widgets.UIPadding(Parent, Left2, Right2, Top, Bottom2)
+return Widgets.New("UIPadding", {
+PaddingLeft = UDim.new(0, Left2 or 0),
+PaddingRight = UDim.new(0, Right2 or Left2 or 0),
+PaddingTop = UDim.new(0, Top or Left2 or 0),
+PaddingBottom = UDim.new(0, Bottom2 or Top or Left2 or 0),
+Parent = Parent,
 })
 end
 
-function widgets.textWidth(text, title)
-local config = internal._config
-local size = if title then config.TitleTextSize else config.TextSize
-local font = if title then config.TitleFont else config.TextFont
-local ok, bounds = pcall(textservice.GetTextSize, textservice, text, size, font, Vector2.new(10000, 10000))
-if ok then
-return bounds.X
+function Widgets.TextWidth(Text2, Title2)
+local Config = Internal.Config
+local Size = if Title2 then Config.TitleTextSize else Config.TextSize
+local Font = if Title2 then Config.TitleFont else Config.TextFont
+local Ok, Bounds = pcall(TextService.GetTextSize, TextService, Text2, Size, Font, Vector2.new(10000, 10000))
+if Ok then
+return Bounds.X
 end
-return #text * size * 0.6
-end
-
-function widgets.tween(instance, time, properties, style)
-local tween = tweenservice:Create(instance, TweenInfo.new(time, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), properties)
-tween:Play()
-return tween
+return #Text2 * Size * 0.6
 end
 
-function widgets.connect(widget, signal, callback)
-local connection = signal:Connect(callback)
-table.insert(widget._connections, connection)
-return connection
+function Widgets.Tween(Instance2, Time, Properties, Style)
+local Tween = TweenService:Create(Instance2, TweenInfo.new(Time, Style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), Properties)
+Tween:Play()
+return Tween
 end
 
-function widgets.isClick(input)
-return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+function Widgets.Connect(Widget, Signal, Callback)
+local Connection = Signal:Connect(Callback)
+table.insert(Widget._connections, Connection)
+return Connection
 end
 
-
-function widgets.pointer(input)
-if input == nil or input.UserInputType ~= Enum.UserInputType.Touch then
-return userinputservice:GetMouseLocation()
-end
-local inset = guiservice:GetGuiInset()
-return Vector2.new(input.Position.X, input.Position.Y) + inset
+function Widgets.IsClick(Input)
+return Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch
 end
 
-function widgets.scale()
-return math.max(internal._rootConfig.Scale or 1, 0.1)
+function Widgets.Pointer(Input)
+if Input == nil or Input.UserInputType ~= Enum.UserInputType.Touch then
+return UserInputService:GetMouseLocation()
+end
+local Inset = GuiService:GetGuiInset()
+return Vector2.new(Input.Position.X, Input.Position.Y) + Inset
 end
 
-function widgets.toLocal(absolute)
-local gui = internal._layers.Gui
-return (absolute - gui.AbsolutePosition) / widgets.scale()
+function Widgets.Scale()
+return math.max(Internal.RootConfig.Scale or 1, 0.1)
 end
 
+function Widgets.ToLocal(Absolute)
+local Gui2 = Internal.Layers.Gui
+return (Absolute - Gui2.AbsolutePosition) / Widgets.Scale()
+end
 
-
-function widgets.box(parent, transparent)
-local background = widgets.frame({
+function Widgets.Box(Parent, Transparent)
+local Background2 = Widgets.Frame({
 Name = "Background",
 Position = UDim2.fromOffset(2, 2),
 Size = UDim2.new(1, -4, 1, -4),
 BackgroundTransparency = 0,
 ZIndex = 0,
-Parent = parent,
+Parent = Parent,
 })
-internal._theme(background, { BackgroundColor3 = "BackgroundColor", BackgroundTransparency = "BackgroundTransparency" })
-local stroke = widgets.new("UIStroke", {
+Internal.Theme(Background2, { BackgroundColor3 = "BackgroundColor", BackgroundTransparency = "BackgroundTransparency" })
+local Stroke = Widgets.New("UIStroke", {
 Name = "Outline",
 Thickness = 2,
 ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 LineJoinMode = Enum.LineJoinMode.Miter,
-Parent = background,
+Parent = Background2,
 })
-internal._theme(stroke, { Color = "OutlineColor" })
-if transparent then
-background.BackgroundTransparency = 1
+Internal.Theme(Stroke, { Color = "OutlineColor" })
+if Transparent then
+Background2.BackgroundTransparency = 1
 end
-return background, stroke
+return Background2, Stroke
 end
 
-function widgets.setBoxState(background, stroke, pressed, hovered)
-local config = internal._rootConfig
-if pressed then
-background.BackgroundColor3 = config.BackgroundPressedColor
-stroke.Color = config.OutlinePressedColor
-elseif hovered then
-background.BackgroundColor3 = config.BackgroundHoveredColor
-stroke.Color = config.OutlineHoveredColor
+function Widgets.SetBoxState(Background2, Stroke, Pressed, Hovered)
+local Config = Internal.RootConfig
+if Pressed then
+Background2.BackgroundColor3 = Config.BackgroundPressedColor
+Stroke.Color = Config.OutlinePressedColor
+elseif Hovered then
+Background2.BackgroundColor3 = Config.BackgroundHoveredColor
+Stroke.Color = Config.OutlineHoveredColor
 else
-background.BackgroundColor3 = config.BackgroundColor
-stroke.Color = config.OutlineColor
+Background2.BackgroundColor3 = Config.BackgroundColor
+Stroke.Color = Config.OutlineColor
 end
 end
 
+function Widgets.Pressable(Widget, GuiObject, OnChanged)
+local Hovered, Pressed = false, false
+local function Changed()
+OnChanged(Pressed, Hovered)
+end
+local Connect = if Widget then function(Signal, Fn)
+return Widgets.Connect(Widget, Signal, Fn)
+end else function(Signal, Fn)
+return Signal:Connect(Fn)
+end
+Connect(GuiObject.MouseEnter, function()
+Hovered = true
+Changed()
+end)
+Connect(GuiObject.MouseLeave, function()
+Hovered = false
+Pressed = false
+Changed()
+end)
+Connect(GuiObject.InputBegan, function(Input)
+if Widgets.IsClick(Input) then
+Pressed = true
+Changed()
+end
+end)
+Connect(GuiObject.InputEnded, function(Input)
+if Widgets.IsClick(Input) then
+Pressed = false
+if Input.UserInputType == Enum.UserInputType.Touch then
+Hovered = false
+end
+Changed()
+end
+end)
+end
 
-function widgets.pressable(widget, guiobject, onchanged)
-local hovered, pressed = false, false
-local function changed()
-onchanged(pressed, hovered)
-end
-local connect = if widget then function(signal, fn)
-return widgets.connect(widget, signal, fn)
-end else function(signal, fn)
-return signal:Connect(fn)
-end
-connect(guiobject.MouseEnter, function()
-hovered = true
-changed()
-end)
-connect(guiobject.MouseLeave, function()
-hovered = false
-pressed = false
-changed()
-end)
-connect(guiobject.InputBegan, function(input)
-if widgets.isClick(input) then
-pressed = true
-changed()
-end
-end)
-connect(guiobject.InputEnded, function(input)
-if widgets.isClick(input) then
-pressed = false
-if input.UserInputType == Enum.UserInputType.Touch then
-hovered = false
-end
-changed()
-end
-end)
-end
-
-
-function widgets.beginDrag(input, onmove, onend)
-internal._drag = {
-start = widgets.pointer(input),
-onMove = onmove,
-onEnd = onend,
-touch = input.UserInputType == Enum.UserInputType.Touch,
+function Widgets.BeginDrag(Input, OnMove, OnEnd)
+Internal.Drag = {
+start = Widgets.Pointer(Input),
+OnMove = OnMove,
+OnEnd = OnEnd,
+touch = Input.UserInputType == Enum.UserInputType.Touch,
 }
 end
 
-function widgets.tooltip(widget, guiobject, gettext)
-local connect = if widget then function(signal, fn)
-return widgets.connect(widget, signal, fn)
-end else function(signal, fn)
-return signal:Connect(fn)
+function Widgets.Tooltip(Widget, GuiObject, GetText)
+local Connect = if Widget then function(Signal, Fn)
+return Widgets.Connect(Widget, Signal, Fn)
+end else function(Signal, Fn)
+return Signal:Connect(Fn)
 end
-connect(guiobject.MouseEnter, function()
-internal._tooltipTarget = { object = guiobject, getText = gettext, time = os.clock() }
+Connect(GuiObject.MouseEnter, function()
+Internal.TooltipTarget = { object = GuiObject, GetText = GetText, time = os.clock() }
 end)
-connect(guiobject.MouseLeave, function()
-if internal._tooltipTarget and internal._tooltipTarget.object == guiobject then
-internal._tooltipTarget = nil
+Connect(GuiObject.MouseLeave, function()
+if Internal.TooltipTarget and Internal.TooltipTarget.object == GuiObject then
+Internal.TooltipTarget = nil
 end
 end)
 end
 
+function Widgets.NameToTitle(Name)
+if string.find(Name, "-") == nil and string.find(Name, "%u") ~= nil then
+return Name
+end
+local Parts = {}
+for Part in string.gmatch(Name, "[^%-]+") do
+table.insert(Parts, string.upper(string.sub(Part, 1, 1)) .. string.sub(Part, 2))
+end
+return table.concat(Parts, " ")
+end
 
-function widgets.nameToTitle(name)
-if string.find(name, "-") == nil and string.find(name, "%u") ~= nil then
-return name
-end
-local parts = {}
-for part in string.gmatch(name, "[^%-]+") do
-table.insert(parts, string.upper(string.sub(part, 1, 1)) .. string.sub(part, 2))
-end
-return table.concat(parts, " ")
-end
-
-function widgets.keyName(key)
-if key == nil or key == Enum.KeyCode.Unknown then
+function Widgets.KeyName(Key)
+if Key == nil or Key == Enum.KeyCode.Unknown then
 return "None"
 end
-if key == Enum.UserInputType.MouseButton2 then
+if Key == Enum.UserInputType.MouseButton2 then
 return "Mouse Right"
-elseif key == Enum.UserInputType.MouseButton3 then
+elseif Key == Enum.UserInputType.MouseButton3 then
 return "Mouse Middle"
 end
-local name = key.Name
-name = string.gsub(name, "(%l)(%u)", "%1 %2")
-name = string.gsub(name, "(%a)(%d)", "%1 %2")
-return name
+local Name = Key.Name
+Name = string.gsub(Name, "(%l)(%u)", "%1 %2")
+Name = string.gsub(Name, "(%a)(%d)", "%1 %2")
+return Name
 end
 
-function widgets.inputToKey(input)
-local inputtype = input.UserInputType
-if inputtype == Enum.UserInputType.Keyboard or string.find(inputtype.Name, "Gamepad") then
-if input.KeyCode ~= Enum.KeyCode.Unknown then
-return input.KeyCode
+function Widgets.InputToKey(Input)
+local InputType = Input.UserInputType
+if InputType == Enum.UserInputType.Keyboard or string.find(InputType.Name, "Gamepad") then
+if Input.KeyCode ~= Enum.KeyCode.Unknown then
+return Input.KeyCode
 end
-elseif inputtype == Enum.UserInputType.MouseButton2 or inputtype == Enum.UserInputType.MouseButton3 then
-return inputtype
-end
-return nil
-end
-
-function widgets.colorToHex(color)
-return string.format("#%02X%02X%02X", math.round(color.R * 255), math.round(color.G * 255), math.round(color.B * 255))
-end
-
-function widgets.formatNumber(value, decimals)
-if decimals == nil or decimals <= 0 then
-return tostring(math.round(value))
-end
-local text = string.format(`%.{decimals}f`, value)
-return text
-end
-
-
-function widgets.findAncestor(widget, types)
-local parent = widget.parentWidget
-while parent ~= nil do
-if types[parent.type] then
-return parent
-end
-parent = parent.parentWidget
+elseif InputType == Enum.UserInputType.MouseButton2 or InputType == Enum.UserInputType.MouseButton3 then
+return InputType
 end
 return nil
 end
 
-return internal
-end)(meteor)
-
-local widgets = internal._widgetUtility
-
-
-
-
-
-
-
-meteor.Internal = internal
-meteor.Version = internal._version
-meteor.Disabled = false
-meteor.Args = {}
-meteor.Events = {}
-meteor.WidgetConstructor = internal.WidgetConstructor
-
-
-
-
-
-
-
-local function rgb(r, g, b)
-return Color3.fromRGB(r, g, b)
+function Widgets.ColorToHex(Color)
+return string.format("#%02X%02X%02X", math.round(Color.R * 255), math.round(Color.G * 255), math.round(Color.B * 255))
 end
 
-
-local function alpha(a)
-return 1 - a / 255
+function Widgets.FormatNumber(Value3, Decimals)
+if Decimals == nil or Decimals <= 0 then
+return tostring(math.round(Value3))
+end
+local Text2 = string.format(`%.{Decimals}f`, Value3)
+return Text2
 end
 
---[=[
-@within Meteor
-@prop TemplateConfig { [string]: { [string]: any } }
+function Widgets.FindAncestor(Widget, Types)
+local Parent = Widget.ParentWidget
+while Parent ~= nil do
+if Types[Parent.type] then
+return Parent
+end
+Parent = Parent.ParentWidget
+end
+return nil
+end
 
-All of the colour, size and utility defaults used by Meteor. The `colorMeteor` table is a 1:1 copy of
-`MeteorGuiTheme.java` from Meteor Client 26.2.
+return Internal
+end)(Meteor)
 
-```lua
-Meteor.UpdateGlobalConfig(Meteor.TemplateConfig.colorMidnight) -- swap every colour
-Meteor.UpdateGlobalConfig({ AccentColor = Color3.fromRGB(255, 120, 0) }) -- or just one
-```
-]=]
-meteor.TemplateConfig = {
-colorMeteor = {
+local Widgets = Internal.WidgetUtility
 
-AccentColor = rgb(145, 61, 226),
-CheckboxColor = rgb(145, 61, 226),
-PlusColor = rgb(50, 255, 50),
-MinusColor = rgb(255, 50, 50),
-FavoriteColor = rgb(250, 215, 0),
+Meteor.Internal = Internal
+Meteor.Version = Internal.Version
+Meteor.Disabled = false
+Meteor.Args = {}
+Meteor.Events = {}
+Meteor.WidgetConstructor = Internal.WidgetConstructor
 
+local function Rgb(R, G, B)
+return Color3.fromRGB(R, G, B)
+end
 
-TextColor = rgb(255, 255, 255),
-TextSecondaryColor = rgb(150, 150, 150),
-TextHighlightColor = rgb(45, 125, 245),
-TextHighlightTransparency = alpha(100),
-TitleTextColor = rgb(255, 255, 255),
-LoggedInColor = rgb(45, 225, 45),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.75,
+local function Alpha(A)
+return 1 - A / 255
+end
 
+Meteor.TemplateConfig = {
+ColorMeteor = {
 
-BackgroundColor = rgb(20, 20, 20),
-BackgroundHoveredColor = rgb(30, 30, 30),
-BackgroundPressedColor = rgb(40, 40, 40),
-BackgroundTransparency = alpha(200),
-ModuleBackgroundColor = rgb(50, 50, 50),
+AccentColor = Rgb(145, 61, 226),
+CheckboxColor = Rgb(145, 61, 226),
+PlusColor = Rgb(50, 255, 50),
+MinusColor = Rgb(255, 50, 50),
+FavoriteColor = Rgb(250, 215, 0),
 
+TextColor = Rgb(255, 255, 255),
+TextSecondaryColor = Rgb(150, 150, 150),
+TextHighlightColor = Rgb(45, 125, 245),
+TextHighlightTransparency = Alpha(100),
+TitleTextColor = Rgb(255, 255, 255),
+LoggedInColor = Rgb(45, 225, 45),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.75,
 
-OutlineColor = rgb(0, 0, 0),
-OutlineHoveredColor = rgb(10, 10, 10),
-OutlinePressedColor = rgb(20, 20, 20),
+BackgroundColor = Rgb(20, 20, 20),
+BackgroundHoveredColor = Rgb(30, 30, 30),
+BackgroundPressedColor = Rgb(40, 40, 40),
+BackgroundTransparency = Alpha(200),
+ModuleBackgroundColor = Rgb(50, 50, 50),
 
+OutlineColor = Rgb(0, 0, 0),
+OutlineHoveredColor = Rgb(10, 10, 10),
+OutlinePressedColor = Rgb(20, 20, 20),
 
-SeparatorTextColor = rgb(255, 255, 255),
-SeparatorCenterColor = rgb(255, 255, 255),
-SeparatorEdgesColor = rgb(225, 225, 225),
-SeparatorEdgesTransparency = alpha(150),
+SeparatorTextColor = Rgb(255, 255, 255),
+SeparatorCenterColor = Rgb(255, 255, 255),
+SeparatorEdgesColor = Rgb(225, 225, 225),
+SeparatorEdgesTransparency = Alpha(150),
 
+ScrollbarColor = Rgb(30, 30, 30),
+ScrollbarHoveredColor = Rgb(40, 40, 40),
+ScrollbarPressedColor = Rgb(50, 50, 50),
+ScrollbarTransparency = Alpha(200),
 
-ScrollbarColor = rgb(30, 30, 30),
-ScrollbarHoveredColor = rgb(40, 40, 40),
-ScrollbarPressedColor = rgb(50, 50, 50),
-ScrollbarTransparency = alpha(200),
+SliderHandleColor = Rgb(130, 0, 255),
+SliderHandleHoveredColor = Rgb(140, 30, 255),
+SliderHandlePressedColor = Rgb(150, 60, 255),
+SliderLeftColor = Rgb(100, 35, 170),
+SliderRightColor = Rgb(50, 50, 50),
 
-
-SliderHandleColor = rgb(130, 0, 255),
-SliderHandleHoveredColor = rgb(140, 30, 255),
-SliderHandlePressedColor = rgb(150, 60, 255),
-SliderLeftColor = rgb(100, 35, 170),
-SliderRightColor = rgb(50, 50, 50),
-
-
-OverlayColor = rgb(0, 0, 0),
+OverlayColor = Rgb(0, 0, 0),
 OverlayTransparency = 0.55,
 
-
-HudTextColor = rgb(255, 255, 255),
-HudSecondaryColor = rgb(175, 175, 175),
-HudPositiveColor = rgb(25, 225, 25),
-HudNegativeColor = rgb(225, 25, 25),
-FriendColor = rgb(0, 255, 180),
+HudTextColor = Rgb(255, 255, 255),
+HudSecondaryColor = Rgb(175, 175, 175),
+HudPositiveColor = Rgb(25, 225, 25),
+HudNegativeColor = Rgb(225, 25, 25),
+FriendColor = Rgb(0, 255, 180),
 },
 
-
-colorMidnight = {
-AccentColor = rgb(45, 95, 220),
-CheckboxColor = rgb(45, 95, 220),
-TextColor = rgb(225, 232, 248),
-TextSecondaryColor = rgb(140, 155, 185),
-TitleTextColor = rgb(255, 255, 255),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.75,
-BackgroundColor = rgb(8, 12, 26),
-BackgroundHoveredColor = rgb(16, 24, 48),
-BackgroundPressedColor = rgb(24, 36, 70),
-BackgroundTransparency = alpha(228),
-ModuleBackgroundColor = rgb(48, 74, 150),
-OutlineColor = rgb(20, 34, 64),
-OutlineHoveredColor = rgb(30, 50, 92),
-OutlinePressedColor = rgb(40, 66, 120),
-SeparatorTextColor = rgb(210, 222, 245),
-SeparatorCenterColor = rgb(90, 120, 186),
-SeparatorEdgesColor = rgb(60, 84, 140),
-SeparatorEdgesTransparency = alpha(150),
-ScrollbarColor = rgb(18, 28, 56),
-ScrollbarHoveredColor = rgb(28, 42, 80),
-ScrollbarPressedColor = rgb(38, 56, 104),
-ScrollbarTransparency = alpha(200),
-SliderHandleColor = rgb(60, 120, 245),
-SliderHandleHoveredColor = rgb(85, 145, 255),
-SliderHandlePressedColor = rgb(110, 170, 255),
-SliderLeftColor = rgb(36, 78, 176),
-SliderRightColor = rgb(24, 36, 70),
-OverlayColor = rgb(0, 4, 16),
+ColorMidnight = {
+AccentColor = Rgb(45, 95, 220),
+CheckboxColor = Rgb(45, 95, 220),
+TextColor = Rgb(225, 232, 248),
+TextSecondaryColor = Rgb(140, 155, 185),
+TitleTextColor = Rgb(255, 255, 255),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.75,
+BackgroundColor = Rgb(8, 12, 26),
+BackgroundHoveredColor = Rgb(16, 24, 48),
+BackgroundPressedColor = Rgb(24, 36, 70),
+BackgroundTransparency = Alpha(228),
+ModuleBackgroundColor = Rgb(48, 74, 150),
+OutlineColor = Rgb(20, 34, 64),
+OutlineHoveredColor = Rgb(30, 50, 92),
+OutlinePressedColor = Rgb(40, 66, 120),
+SeparatorTextColor = Rgb(210, 222, 245),
+SeparatorCenterColor = Rgb(90, 120, 186),
+SeparatorEdgesColor = Rgb(60, 84, 140),
+SeparatorEdgesTransparency = Alpha(150),
+ScrollbarColor = Rgb(18, 28, 56),
+ScrollbarHoveredColor = Rgb(28, 42, 80),
+ScrollbarPressedColor = Rgb(38, 56, 104),
+ScrollbarTransparency = Alpha(200),
+SliderHandleColor = Rgb(60, 120, 245),
+SliderHandleHoveredColor = Rgb(85, 145, 255),
+SliderHandlePressedColor = Rgb(110, 170, 255),
+SliderLeftColor = Rgb(36, 78, 176),
+SliderRightColor = Rgb(24, 36, 70),
+OverlayColor = Rgb(0, 4, 16),
 OverlayTransparency = 0.6,
 },
-colorCrimson = {
-AccentColor = rgb(200, 30, 48),
-CheckboxColor = rgb(200, 30, 48),
-TextColor = rgb(248, 228, 230),
-TextSecondaryColor = rgb(178, 132, 138),
-TitleTextColor = rgb(255, 255, 255),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.75,
-BackgroundColor = rgb(24, 8, 10),
-BackgroundHoveredColor = rgb(38, 14, 18),
-BackgroundPressedColor = rgb(56, 20, 26),
-BackgroundTransparency = alpha(232),
-ModuleBackgroundColor = rgb(140, 26, 38),
-OutlineColor = rgb(46, 12, 16),
-OutlineHoveredColor = rgb(70, 20, 26),
-OutlinePressedColor = rgb(94, 28, 36),
-SeparatorTextColor = rgb(245, 220, 222),
-SeparatorCenterColor = rgb(200, 60, 74),
-SeparatorEdgesColor = rgb(140, 38, 50),
-SeparatorEdgesTransparency = alpha(150),
-ScrollbarColor = rgb(40, 12, 16),
-ScrollbarHoveredColor = rgb(58, 18, 24),
-ScrollbarPressedColor = rgb(78, 26, 34),
-ScrollbarTransparency = alpha(200),
-SliderHandleColor = rgb(225, 45, 62),
-SliderHandleHoveredColor = rgb(240, 70, 86),
-SliderHandlePressedColor = rgb(252, 100, 115),
-SliderLeftColor = rgb(150, 26, 38),
-SliderRightColor = rgb(56, 20, 26),
-OverlayColor = rgb(12, 0, 2),
+ColorCrimson = {
+AccentColor = Rgb(200, 30, 48),
+CheckboxColor = Rgb(200, 30, 48),
+TextColor = Rgb(248, 228, 230),
+TextSecondaryColor = Rgb(178, 132, 138),
+TitleTextColor = Rgb(255, 255, 255),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.75,
+BackgroundColor = Rgb(24, 8, 10),
+BackgroundHoveredColor = Rgb(38, 14, 18),
+BackgroundPressedColor = Rgb(56, 20, 26),
+BackgroundTransparency = Alpha(232),
+ModuleBackgroundColor = Rgb(140, 26, 38),
+OutlineColor = Rgb(46, 12, 16),
+OutlineHoveredColor = Rgb(70, 20, 26),
+OutlinePressedColor = Rgb(94, 28, 36),
+SeparatorTextColor = Rgb(245, 220, 222),
+SeparatorCenterColor = Rgb(200, 60, 74),
+SeparatorEdgesColor = Rgb(140, 38, 50),
+SeparatorEdgesTransparency = Alpha(150),
+ScrollbarColor = Rgb(40, 12, 16),
+ScrollbarHoveredColor = Rgb(58, 18, 24),
+ScrollbarPressedColor = Rgb(78, 26, 34),
+ScrollbarTransparency = Alpha(200),
+SliderHandleColor = Rgb(225, 45, 62),
+SliderHandleHoveredColor = Rgb(240, 70, 86),
+SliderHandlePressedColor = Rgb(252, 100, 115),
+SliderLeftColor = Rgb(150, 26, 38),
+SliderRightColor = Rgb(56, 20, 26),
+OverlayColor = Rgb(12, 0, 2),
 OverlayTransparency = 0.6,
 },
-colorEmerald = {
-AccentColor = rgb(26, 170, 96),
-CheckboxColor = rgb(26, 170, 96),
-TextColor = rgb(228, 248, 236),
-TextSecondaryColor = rgb(130, 176, 150),
-TitleTextColor = rgb(255, 255, 255),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.75,
-BackgroundColor = rgb(8, 22, 16),
-BackgroundHoveredColor = rgb(14, 36, 26),
-BackgroundPressedColor = rgb(20, 52, 38),
-BackgroundTransparency = alpha(228),
-ModuleBackgroundColor = rgb(24, 112, 72),
-OutlineColor = rgb(14, 44, 32),
-OutlineHoveredColor = rgb(20, 62, 46),
-OutlinePressedColor = rgb(28, 82, 60),
-SeparatorTextColor = rgb(214, 244, 228),
-SeparatorCenterColor = rgb(60, 190, 130),
-SeparatorEdgesColor = rgb(40, 130, 92),
-SeparatorEdgesTransparency = alpha(150),
-ScrollbarColor = rgb(14, 38, 28),
-ScrollbarHoveredColor = rgb(20, 52, 38),
-ScrollbarPressedColor = rgb(28, 68, 50),
-ScrollbarTransparency = alpha(200),
-SliderHandleColor = rgb(30, 200, 120),
-SliderHandleHoveredColor = rgb(50, 220, 140),
-SliderHandlePressedColor = rgb(76, 238, 162),
-SliderLeftColor = rgb(22, 132, 86),
-SliderRightColor = rgb(20, 52, 38),
-OverlayColor = rgb(0, 12, 6),
+ColorEmerald = {
+AccentColor = Rgb(26, 170, 96),
+CheckboxColor = Rgb(26, 170, 96),
+TextColor = Rgb(228, 248, 236),
+TextSecondaryColor = Rgb(130, 176, 150),
+TitleTextColor = Rgb(255, 255, 255),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.75,
+BackgroundColor = Rgb(8, 22, 16),
+BackgroundHoveredColor = Rgb(14, 36, 26),
+BackgroundPressedColor = Rgb(20, 52, 38),
+BackgroundTransparency = Alpha(228),
+ModuleBackgroundColor = Rgb(24, 112, 72),
+OutlineColor = Rgb(14, 44, 32),
+OutlineHoveredColor = Rgb(20, 62, 46),
+OutlinePressedColor = Rgb(28, 82, 60),
+SeparatorTextColor = Rgb(214, 244, 228),
+SeparatorCenterColor = Rgb(60, 190, 130),
+SeparatorEdgesColor = Rgb(40, 130, 92),
+SeparatorEdgesTransparency = Alpha(150),
+ScrollbarColor = Rgb(14, 38, 28),
+ScrollbarHoveredColor = Rgb(20, 52, 38),
+ScrollbarPressedColor = Rgb(28, 68, 50),
+ScrollbarTransparency = Alpha(200),
+SliderHandleColor = Rgb(30, 200, 120),
+SliderHandleHoveredColor = Rgb(50, 220, 140),
+SliderHandlePressedColor = Rgb(76, 238, 162),
+SliderLeftColor = Rgb(22, 132, 86),
+SliderRightColor = Rgb(20, 52, 38),
+OverlayColor = Rgb(0, 12, 6),
 OverlayTransparency = 0.6,
 },
-darkFull = {
-AccentColor = rgb(88, 88, 96),
-CheckboxColor = rgb(140, 140, 150),
-PlusColor = rgb(50, 255, 50),
-MinusColor = rgb(255, 50, 50),
-FavoriteColor = rgb(250, 215, 0),
-TextColor = rgb(222, 222, 226),
-TextSecondaryColor = rgb(120, 120, 126),
-TitleTextColor = rgb(240, 240, 244),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.75,
-BackgroundColor = rgb(6, 6, 7),
-BackgroundHoveredColor = rgb(16, 16, 18),
-BackgroundPressedColor = rgb(26, 26, 30),
-BackgroundTransparency = alpha(248),
-ModuleBackgroundColor = rgb(56, 56, 62),
-OutlineColor = rgb(26, 26, 30),
-OutlineHoveredColor = rgb(38, 38, 44),
-OutlinePressedColor = rgb(52, 52, 60),
-SeparatorTextColor = rgb(200, 200, 206),
-SeparatorCenterColor = rgb(80, 80, 88),
-SeparatorEdgesColor = rgb(50, 50, 56),
-SeparatorEdgesTransparency = alpha(150),
-ScrollbarColor = rgb(20, 20, 24),
-ScrollbarHoveredColor = rgb(30, 30, 34),
-ScrollbarPressedColor = rgb(42, 42, 48),
-ScrollbarTransparency = alpha(200),
-SliderHandleColor = rgb(110, 110, 120),
-SliderHandleHoveredColor = rgb(134, 134, 146),
-SliderHandlePressedColor = rgb(160, 160, 172),
-SliderLeftColor = rgb(72, 72, 80),
-SliderRightColor = rgb(26, 26, 30),
-OverlayColor = rgb(0, 0, 0),
+DarkFull = {
+AccentColor = Rgb(88, 88, 96),
+CheckboxColor = Rgb(140, 140, 150),
+PlusColor = Rgb(50, 255, 50),
+MinusColor = Rgb(255, 50, 50),
+FavoriteColor = Rgb(250, 215, 0),
+TextColor = Rgb(222, 222, 226),
+TextSecondaryColor = Rgb(120, 120, 126),
+TitleTextColor = Rgb(240, 240, 244),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.75,
+BackgroundColor = Rgb(6, 6, 7),
+BackgroundHoveredColor = Rgb(16, 16, 18),
+BackgroundPressedColor = Rgb(26, 26, 30),
+BackgroundTransparency = Alpha(248),
+ModuleBackgroundColor = Rgb(56, 56, 62),
+OutlineColor = Rgb(26, 26, 30),
+OutlineHoveredColor = Rgb(38, 38, 44),
+OutlinePressedColor = Rgb(52, 52, 60),
+SeparatorTextColor = Rgb(200, 200, 206),
+SeparatorCenterColor = Rgb(80, 80, 88),
+SeparatorEdgesColor = Rgb(50, 50, 56),
+SeparatorEdgesTransparency = Alpha(150),
+ScrollbarColor = Rgb(20, 20, 24),
+ScrollbarHoveredColor = Rgb(30, 30, 34),
+ScrollbarPressedColor = Rgb(42, 42, 48),
+ScrollbarTransparency = Alpha(200),
+SliderHandleColor = Rgb(110, 110, 120),
+SliderHandleHoveredColor = Rgb(134, 134, 146),
+SliderHandlePressedColor = Rgb(160, 160, 172),
+SliderLeftColor = Rgb(72, 72, 80),
+SliderRightColor = Rgb(26, 26, 30),
+OverlayColor = Rgb(0, 0, 0),
 OverlayTransparency = 0.78,
 },
-colorOcean = {
-AccentColor = rgb(0, 138, 152),
-CheckboxColor = rgb(0, 138, 152),
-TextColor = rgb(222, 244, 248),
-TextSecondaryColor = rgb(120, 170, 180),
-TitleTextColor = rgb(255, 255, 255),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.75,
-BackgroundColor = rgb(6, 22, 28),
-BackgroundHoveredColor = rgb(12, 34, 42),
-BackgroundPressedColor = rgb(18, 48, 58),
-BackgroundTransparency = alpha(230),
-ModuleBackgroundColor = rgb(0, 88, 100),
-OutlineColor = rgb(10, 40, 50),
-OutlineHoveredColor = rgb(16, 56, 68),
-OutlinePressedColor = rgb(22, 74, 88),
-SeparatorTextColor = rgb(206, 240, 246),
-SeparatorCenterColor = rgb(40, 168, 184),
-SeparatorEdgesColor = rgb(24, 116, 130),
-SeparatorEdgesTransparency = alpha(150),
-ScrollbarColor = rgb(10, 32, 40),
-ScrollbarHoveredColor = rgb(16, 46, 56),
-ScrollbarPressedColor = rgb(22, 60, 72),
-ScrollbarTransparency = alpha(200),
-SliderHandleColor = rgb(0, 186, 204),
-SliderHandleHoveredColor = rgb(26, 208, 226),
-SliderHandlePressedColor = rgb(56, 228, 244),
-SliderLeftColor = rgb(0, 116, 130),
-SliderRightColor = rgb(14, 42, 52),
-OverlayColor = rgb(0, 10, 14),
+ColorOcean = {
+AccentColor = Rgb(0, 138, 152),
+CheckboxColor = Rgb(0, 138, 152),
+TextColor = Rgb(222, 244, 248),
+TextSecondaryColor = Rgb(120, 170, 180),
+TitleTextColor = Rgb(255, 255, 255),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.75,
+BackgroundColor = Rgb(6, 22, 28),
+BackgroundHoveredColor = Rgb(12, 34, 42),
+BackgroundPressedColor = Rgb(18, 48, 58),
+BackgroundTransparency = Alpha(230),
+ModuleBackgroundColor = Rgb(0, 88, 100),
+OutlineColor = Rgb(10, 40, 50),
+OutlineHoveredColor = Rgb(16, 56, 68),
+OutlinePressedColor = Rgb(22, 74, 88),
+SeparatorTextColor = Rgb(206, 240, 246),
+SeparatorCenterColor = Rgb(40, 168, 184),
+SeparatorEdgesColor = Rgb(24, 116, 130),
+SeparatorEdgesTransparency = Alpha(150),
+ScrollbarColor = Rgb(10, 32, 40),
+ScrollbarHoveredColor = Rgb(16, 46, 56),
+ScrollbarPressedColor = Rgb(22, 60, 72),
+ScrollbarTransparency = Alpha(200),
+SliderHandleColor = Rgb(0, 186, 204),
+SliderHandleHoveredColor = Rgb(26, 208, 226),
+SliderHandlePressedColor = Rgb(56, 228, 244),
+SliderLeftColor = Rgb(0, 116, 130),
+SliderRightColor = Rgb(14, 42, 52),
+OverlayColor = Rgb(0, 10, 14),
 OverlayTransparency = 0.6,
 },
-colorAmber = {
-AccentColor = rgb(214, 138, 12),
-CheckboxColor = rgb(214, 138, 12),
-TextColor = rgb(250, 240, 220),
-TextSecondaryColor = rgb(178, 152, 104),
-TitleTextColor = rgb(255, 252, 240),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.75,
-BackgroundColor = rgb(24, 18, 6),
-BackgroundHoveredColor = rgb(38, 28, 10),
-BackgroundPressedColor = rgb(54, 40, 14),
-BackgroundTransparency = alpha(234),
-ModuleBackgroundColor = rgb(150, 96, 8),
-OutlineColor = rgb(48, 36, 10),
-OutlineHoveredColor = rgb(70, 52, 14),
-OutlinePressedColor = rgb(94, 70, 20),
-SeparatorTextColor = rgb(248, 236, 210),
-SeparatorCenterColor = rgb(224, 158, 40),
-SeparatorEdgesColor = rgb(150, 104, 26),
-SeparatorEdgesTransparency = alpha(150),
-ScrollbarColor = rgb(38, 28, 8),
-ScrollbarHoveredColor = rgb(54, 40, 12),
-ScrollbarPressedColor = rgb(72, 54, 18),
-ScrollbarTransparency = alpha(200),
-SliderHandleColor = rgb(240, 168, 24),
-SliderHandleHoveredColor = rgb(252, 190, 54),
-SliderHandlePressedColor = rgb(255, 210, 90),
-SliderLeftColor = rgb(166, 112, 12),
-SliderRightColor = rgb(52, 38, 12),
-OverlayColor = rgb(12, 8, 0),
+ColorAmber = {
+AccentColor = Rgb(214, 138, 12),
+CheckboxColor = Rgb(214, 138, 12),
+TextColor = Rgb(250, 240, 220),
+TextSecondaryColor = Rgb(178, 152, 104),
+TitleTextColor = Rgb(255, 252, 240),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.75,
+BackgroundColor = Rgb(24, 18, 6),
+BackgroundHoveredColor = Rgb(38, 28, 10),
+BackgroundPressedColor = Rgb(54, 40, 14),
+BackgroundTransparency = Alpha(234),
+ModuleBackgroundColor = Rgb(150, 96, 8),
+OutlineColor = Rgb(48, 36, 10),
+OutlineHoveredColor = Rgb(70, 52, 14),
+OutlinePressedColor = Rgb(94, 70, 20),
+SeparatorTextColor = Rgb(248, 236, 210),
+SeparatorCenterColor = Rgb(224, 158, 40),
+SeparatorEdgesColor = Rgb(150, 104, 26),
+SeparatorEdgesTransparency = Alpha(150),
+ScrollbarColor = Rgb(38, 28, 8),
+ScrollbarHoveredColor = Rgb(54, 40, 12),
+ScrollbarPressedColor = Rgb(72, 54, 18),
+ScrollbarTransparency = Alpha(200),
+SliderHandleColor = Rgb(240, 168, 24),
+SliderHandleHoveredColor = Rgb(252, 190, 54),
+SliderHandlePressedColor = Rgb(255, 210, 90),
+SliderLeftColor = Rgb(166, 112, 12),
+SliderRightColor = Rgb(52, 38, 12),
+OverlayColor = Rgb(12, 8, 0),
 OverlayTransparency = 0.6,
 },
-colorRose = {
-AccentColor = rgb(206, 58, 138),
-CheckboxColor = rgb(206, 58, 138),
-TextColor = rgb(250, 228, 240),
-TextSecondaryColor = rgb(184, 130, 160),
-TitleTextColor = rgb(255, 255, 255),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.75,
-BackgroundColor = rgb(24, 8, 18),
-BackgroundHoveredColor = rgb(38, 14, 28),
-BackgroundPressedColor = rgb(56, 20, 42),
-BackgroundTransparency = alpha(232),
-ModuleBackgroundColor = rgb(140, 36, 92),
-OutlineColor = rgb(48, 12, 34),
-OutlineHoveredColor = rgb(70, 20, 50),
-OutlinePressedColor = rgb(94, 28, 66),
-SeparatorTextColor = rgb(248, 222, 238),
-SeparatorCenterColor = rgb(224, 88, 164),
-SeparatorEdgesColor = rgb(150, 56, 110),
-SeparatorEdgesTransparency = alpha(150),
-ScrollbarColor = rgb(38, 12, 28),
-ScrollbarHoveredColor = rgb(56, 18, 40),
-ScrollbarPressedColor = rgb(76, 26, 56),
-ScrollbarTransparency = alpha(200),
-SliderHandleColor = rgb(232, 80, 158),
-SliderHandleHoveredColor = rgb(246, 106, 178),
-SliderHandlePressedColor = rgb(255, 138, 200),
-SliderLeftColor = rgb(158, 40, 108),
-SliderRightColor = rgb(56, 20, 42),
-OverlayColor = rgb(12, 0, 8),
+ColorRose = {
+AccentColor = Rgb(206, 58, 138),
+CheckboxColor = Rgb(206, 58, 138),
+TextColor = Rgb(250, 228, 240),
+TextSecondaryColor = Rgb(184, 130, 160),
+TitleTextColor = Rgb(255, 255, 255),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.75,
+BackgroundColor = Rgb(24, 8, 18),
+BackgroundHoveredColor = Rgb(38, 14, 28),
+BackgroundPressedColor = Rgb(56, 20, 42),
+BackgroundTransparency = Alpha(232),
+ModuleBackgroundColor = Rgb(140, 36, 92),
+OutlineColor = Rgb(48, 12, 34),
+OutlineHoveredColor = Rgb(70, 20, 50),
+OutlinePressedColor = Rgb(94, 28, 66),
+SeparatorTextColor = Rgb(248, 222, 238),
+SeparatorCenterColor = Rgb(224, 88, 164),
+SeparatorEdgesColor = Rgb(150, 56, 110),
+SeparatorEdgesTransparency = Alpha(150),
+ScrollbarColor = Rgb(38, 12, 28),
+ScrollbarHoveredColor = Rgb(56, 18, 40),
+ScrollbarPressedColor = Rgb(76, 26, 56),
+ScrollbarTransparency = Alpha(200),
+SliderHandleColor = Rgb(232, 80, 158),
+SliderHandleHoveredColor = Rgb(246, 106, 178),
+SliderHandlePressedColor = Rgb(255, 138, 200),
+SliderLeftColor = Rgb(158, 40, 108),
+SliderRightColor = Rgb(56, 20, 42),
+OverlayColor = Rgb(12, 0, 8),
 OverlayTransparency = 0.6,
 },
-colorGlass = {
-AccentColor = rgb(96, 158, 226),
-CheckboxColor = rgb(96, 158, 226),
-TextColor = rgb(238, 246, 255),
-TextSecondaryColor = rgb(150, 178, 210),
-TitleTextColor = rgb(255, 255, 255),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.6,
-BackgroundColor = rgb(18, 30, 48),
-BackgroundHoveredColor = rgb(28, 46, 72),
-BackgroundPressedColor = rgb(38, 62, 96),
-BackgroundTransparency = alpha(150),
-ModuleBackgroundColor = rgb(62, 104, 158),
-OutlineColor = rgb(84, 128, 178),
-OutlineHoveredColor = rgb(106, 152, 202),
-OutlinePressedColor = rgb(128, 176, 228),
-SeparatorTextColor = rgb(222, 238, 255),
-SeparatorCenterColor = rgb(150, 190, 235),
-SeparatorEdgesColor = rgb(104, 150, 200),
-SeparatorEdgesTransparency = alpha(190),
-ScrollbarColor = rgb(38, 58, 86),
-ScrollbarHoveredColor = rgb(52, 78, 112),
-ScrollbarPressedColor = rgb(66, 98, 140),
-ScrollbarTransparency = alpha(180),
-SliderHandleColor = rgb(140, 192, 242),
-SliderHandleHoveredColor = rgb(164, 208, 250),
-SliderHandlePressedColor = rgb(188, 222, 255),
-SliderLeftColor = rgb(72, 124, 186),
-SliderRightColor = rgb(36, 54, 82),
-OverlayColor = rgb(4, 10, 20),
+ColorGlass = {
+AccentColor = Rgb(96, 158, 226),
+CheckboxColor = Rgb(96, 158, 226),
+TextColor = Rgb(238, 246, 255),
+TextSecondaryColor = Rgb(150, 178, 210),
+TitleTextColor = Rgb(255, 255, 255),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.6,
+BackgroundColor = Rgb(18, 30, 48),
+BackgroundHoveredColor = Rgb(28, 46, 72),
+BackgroundPressedColor = Rgb(38, 62, 96),
+BackgroundTransparency = Alpha(150),
+ModuleBackgroundColor = Rgb(62, 104, 158),
+OutlineColor = Rgb(84, 128, 178),
+OutlineHoveredColor = Rgb(106, 152, 202),
+OutlinePressedColor = Rgb(128, 176, 228),
+SeparatorTextColor = Rgb(222, 238, 255),
+SeparatorCenterColor = Rgb(150, 190, 235),
+SeparatorEdgesColor = Rgb(104, 150, 200),
+SeparatorEdgesTransparency = Alpha(190),
+ScrollbarColor = Rgb(38, 58, 86),
+ScrollbarHoveredColor = Rgb(52, 78, 112),
+ScrollbarPressedColor = Rgb(66, 98, 140),
+ScrollbarTransparency = Alpha(180),
+SliderHandleColor = Rgb(140, 192, 242),
+SliderHandleHoveredColor = Rgb(164, 208, 250),
+SliderHandlePressedColor = Rgb(188, 222, 255),
+SliderLeftColor = Rgb(72, 124, 186),
+SliderRightColor = Rgb(36, 54, 82),
+OverlayColor = Rgb(4, 10, 20),
 OverlayTransparency = 0.4,
 },
-colorLavender = {
-AccentColor = rgb(146, 112, 224),
-CheckboxColor = rgb(146, 112, 224),
-TextColor = rgb(240, 236, 250),
-TextSecondaryColor = rgb(162, 150, 188),
-TitleTextColor = rgb(255, 255, 255),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.75,
-BackgroundColor = rgb(20, 16, 30),
-BackgroundHoveredColor = rgb(30, 24, 44),
-BackgroundPressedColor = rgb(42, 34, 62),
-BackgroundTransparency = alpha(234),
-ModuleBackgroundColor = rgb(92, 68, 150),
-OutlineColor = rgb(44, 34, 66),
-OutlineHoveredColor = rgb(64, 50, 94),
-OutlinePressedColor = rgb(86, 68, 124),
-SeparatorTextColor = rgb(238, 232, 250),
-SeparatorCenterColor = rgb(168, 136, 236),
-SeparatorEdgesColor = rgb(112, 88, 170),
-SeparatorEdgesTransparency = alpha(150),
-ScrollbarColor = rgb(32, 26, 46),
-ScrollbarHoveredColor = rgb(46, 38, 66),
-ScrollbarPressedColor = rgb(62, 50, 88),
-ScrollbarTransparency = alpha(200),
-SliderHandleColor = rgb(166, 132, 240),
-SliderHandleHoveredColor = rgb(188, 158, 250),
-SliderHandlePressedColor = rgb(208, 184, 255),
-SliderLeftColor = rgb(108, 82, 168),
-SliderRightColor = rgb(40, 32, 58),
-OverlayColor = rgb(8, 4, 16),
+ColorLavender = {
+AccentColor = Rgb(146, 112, 224),
+CheckboxColor = Rgb(146, 112, 224),
+TextColor = Rgb(240, 236, 250),
+TextSecondaryColor = Rgb(162, 150, 188),
+TitleTextColor = Rgb(255, 255, 255),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.75,
+BackgroundColor = Rgb(20, 16, 30),
+BackgroundHoveredColor = Rgb(30, 24, 44),
+BackgroundPressedColor = Rgb(42, 34, 62),
+BackgroundTransparency = Alpha(234),
+ModuleBackgroundColor = Rgb(92, 68, 150),
+OutlineColor = Rgb(44, 34, 66),
+OutlineHoveredColor = Rgb(64, 50, 94),
+OutlinePressedColor = Rgb(86, 68, 124),
+SeparatorTextColor = Rgb(238, 232, 250),
+SeparatorCenterColor = Rgb(168, 136, 236),
+SeparatorEdgesColor = Rgb(112, 88, 170),
+SeparatorEdgesTransparency = Alpha(150),
+ScrollbarColor = Rgb(32, 26, 46),
+ScrollbarHoveredColor = Rgb(46, 38, 66),
+ScrollbarPressedColor = Rgb(62, 50, 88),
+ScrollbarTransparency = Alpha(200),
+SliderHandleColor = Rgb(166, 132, 240),
+SliderHandleHoveredColor = Rgb(188, 158, 250),
+SliderHandlePressedColor = Rgb(208, 184, 255),
+SliderLeftColor = Rgb(108, 82, 168),
+SliderRightColor = Rgb(40, 32, 58),
+OverlayColor = Rgb(8, 4, 16),
 OverlayTransparency = 0.6,
 },
-colorSlate = {
-AccentColor = rgb(112, 128, 150),
-CheckboxColor = rgb(112, 128, 150),
-TextColor = rgb(226, 232, 240),
-TextSecondaryColor = rgb(138, 150, 166),
-TitleTextColor = rgb(255, 255, 255),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.75,
-BackgroundColor = rgb(16, 20, 26),
-BackgroundHoveredColor = rgb(26, 32, 42),
-BackgroundPressedColor = rgb(36, 46, 60),
-BackgroundTransparency = alpha(240),
-ModuleBackgroundColor = rgb(76, 92, 112),
-OutlineColor = rgb(32, 40, 52),
-OutlineHoveredColor = rgb(46, 58, 74),
-OutlinePressedColor = rgb(62, 78, 98),
-SeparatorTextColor = rgb(216, 224, 234),
-SeparatorCenterColor = rgb(120, 138, 160),
-SeparatorEdgesColor = rgb(78, 92, 110),
-SeparatorEdgesTransparency = alpha(150),
-ScrollbarColor = rgb(24, 30, 40),
-ScrollbarHoveredColor = rgb(34, 44, 58),
-ScrollbarPressedColor = rgb(46, 60, 78),
-ScrollbarTransparency = alpha(200),
-SliderHandleColor = rgb(130, 148, 172),
-SliderHandleHoveredColor = rgb(152, 170, 194),
-SliderHandlePressedColor = rgb(176, 194, 216),
-SliderLeftColor = rgb(82, 98, 118),
-SliderRightColor = rgb(30, 38, 48),
-OverlayColor = rgb(0, 2, 6),
+ColorSlate = {
+AccentColor = Rgb(112, 128, 150),
+CheckboxColor = Rgb(112, 128, 150),
+TextColor = Rgb(226, 232, 240),
+TextSecondaryColor = Rgb(138, 150, 166),
+TitleTextColor = Rgb(255, 255, 255),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.75,
+BackgroundColor = Rgb(16, 20, 26),
+BackgroundHoveredColor = Rgb(26, 32, 42),
+BackgroundPressedColor = Rgb(36, 46, 60),
+BackgroundTransparency = Alpha(240),
+ModuleBackgroundColor = Rgb(76, 92, 112),
+OutlineColor = Rgb(32, 40, 52),
+OutlineHoveredColor = Rgb(46, 58, 74),
+OutlinePressedColor = Rgb(62, 78, 98),
+SeparatorTextColor = Rgb(216, 224, 234),
+SeparatorCenterColor = Rgb(120, 138, 160),
+SeparatorEdgesColor = Rgb(78, 92, 110),
+SeparatorEdgesTransparency = Alpha(150),
+ScrollbarColor = Rgb(24, 30, 40),
+ScrollbarHoveredColor = Rgb(34, 44, 58),
+ScrollbarPressedColor = Rgb(46, 60, 78),
+ScrollbarTransparency = Alpha(200),
+SliderHandleColor = Rgb(130, 148, 172),
+SliderHandleHoveredColor = Rgb(152, 170, 194),
+SliderHandlePressedColor = Rgb(176, 194, 216),
+SliderLeftColor = Rgb(82, 98, 118),
+SliderRightColor = Rgb(30, 38, 48),
+OverlayColor = Rgb(0, 2, 6),
 OverlayTransparency = 0.66,
 },
-colorNeon = {
-AccentColor = rgb(0, 220, 190),
-CheckboxColor = rgb(0, 220, 190),
-TextColor = rgb(226, 255, 250),
-TextSecondaryColor = rgb(120, 190, 180),
-TitleTextColor = rgb(255, 255, 255),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.7,
-BackgroundColor = rgb(4, 16, 20),
-BackgroundHoveredColor = rgb(8, 28, 34),
-BackgroundPressedColor = rgb(12, 42, 50),
-BackgroundTransparency = alpha(224),
-ModuleBackgroundColor = rgb(0, 150, 140),
-OutlineColor = rgb(0, 210, 190),
-OutlineHoveredColor = rgb(40, 235, 210),
-OutlinePressedColor = rgb(80, 250, 226),
-SeparatorTextColor = rgb(190, 255, 246),
-SeparatorCenterColor = rgb(0, 230, 200),
-SeparatorEdgesColor = rgb(0, 140, 130),
-SeparatorEdgesTransparency = alpha(120),
-ScrollbarColor = rgb(6, 32, 38),
-ScrollbarHoveredColor = rgb(10, 48, 56),
-ScrollbarPressedColor = rgb(16, 64, 74),
-ScrollbarTransparency = alpha(190),
-SliderHandleColor = rgb(0, 240, 210),
-SliderHandleHoveredColor = rgb(40, 252, 226),
-SliderHandlePressedColor = rgb(90, 255, 238),
-SliderLeftColor = rgb(0, 160, 148),
-SliderRightColor = rgb(10, 34, 40),
-OverlayColor = rgb(0, 6, 8),
+ColorNeon = {
+AccentColor = Rgb(0, 220, 190),
+CheckboxColor = Rgb(0, 220, 190),
+TextColor = Rgb(226, 255, 250),
+TextSecondaryColor = Rgb(120, 190, 180),
+TitleTextColor = Rgb(255, 255, 255),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.7,
+BackgroundColor = Rgb(4, 16, 20),
+BackgroundHoveredColor = Rgb(8, 28, 34),
+BackgroundPressedColor = Rgb(12, 42, 50),
+BackgroundTransparency = Alpha(224),
+ModuleBackgroundColor = Rgb(0, 150, 140),
+OutlineColor = Rgb(0, 210, 190),
+OutlineHoveredColor = Rgb(40, 235, 210),
+OutlinePressedColor = Rgb(80, 250, 226),
+SeparatorTextColor = Rgb(190, 255, 246),
+SeparatorCenterColor = Rgb(0, 230, 200),
+SeparatorEdgesColor = Rgb(0, 140, 130),
+SeparatorEdgesTransparency = Alpha(120),
+ScrollbarColor = Rgb(6, 32, 38),
+ScrollbarHoveredColor = Rgb(10, 48, 56),
+ScrollbarPressedColor = Rgb(16, 64, 74),
+ScrollbarTransparency = Alpha(190),
+SliderHandleColor = Rgb(0, 240, 210),
+SliderHandleHoveredColor = Rgb(40, 252, 226),
+SliderHandlePressedColor = Rgb(90, 255, 238),
+SliderLeftColor = Rgb(0, 160, 148),
+SliderRightColor = Rgb(10, 34, 40),
+OverlayColor = Rgb(0, 6, 8),
 OverlayTransparency = 0.6,
 },
-colorMonochrome = {
-AccentColor = rgb(245, 245, 245),
-CheckboxColor = rgb(245, 245, 245),
-PlusColor = rgb(160, 160, 160),
-MinusColor = rgb(160, 160, 160),
-FavoriteColor = rgb(255, 255, 255),
-TextColor = rgb(20, 20, 20),
-TextSecondaryColor = rgb(90, 90, 90),
-TitleTextColor = rgb(20, 20, 20),
-LoggedInColor = rgb(60, 60, 60),
-PlaceholderColor = rgb(60, 60, 60),
-PlaceholderTransparency = alpha(30),
-BackgroundColor = rgb(235, 235, 235),
-BackgroundHoveredColor = rgb(218, 218, 218),
-BackgroundPressedColor = rgb(200, 200, 200),
-BackgroundTransparency = alpha(245),
-ModuleBackgroundColor = rgb(120, 120, 120),
-OutlineColor = rgb(160, 160, 160),
-OutlineHoveredColor = rgb(130, 130, 130),
-OutlinePressedColor = rgb(100, 100, 100),
-SeparatorTextColor = rgb(20, 20, 20),
-SeparatorCenterColor = rgb(120, 120, 120),
-SeparatorEdgesColor = rgb(170, 170, 170),
-SeparatorEdgesTransparency = alpha(60),
-ScrollbarColor = rgb(215, 215, 215),
-ScrollbarHoveredColor = rgb(195, 195, 195),
-ScrollbarPressedColor = rgb(175, 175, 175),
-ScrollbarTransparency = alpha(245),
-SliderHandleColor = rgb(60, 60, 60),
-SliderHandleHoveredColor = rgb(40, 40, 40),
-SliderHandlePressedColor = rgb(20, 20, 20),
-SliderLeftColor = rgb(90, 90, 90),
-SliderRightColor = rgb(200, 200, 200),
-OverlayColor = rgb(255, 255, 255),
+ColorMonochrome = {
+AccentColor = Rgb(245, 245, 245),
+CheckboxColor = Rgb(245, 245, 245),
+PlusColor = Rgb(160, 160, 160),
+MinusColor = Rgb(160, 160, 160),
+FavoriteColor = Rgb(255, 255, 255),
+TextColor = Rgb(20, 20, 20),
+TextSecondaryColor = Rgb(90, 90, 90),
+TitleTextColor = Rgb(20, 20, 20),
+LoggedInColor = Rgb(60, 60, 60),
+PlaceholderColor = Rgb(60, 60, 60),
+PlaceholderTransparency = Alpha(30),
+BackgroundColor = Rgb(235, 235, 235),
+BackgroundHoveredColor = Rgb(218, 218, 218),
+BackgroundPressedColor = Rgb(200, 200, 200),
+BackgroundTransparency = Alpha(245),
+ModuleBackgroundColor = Rgb(120, 120, 120),
+OutlineColor = Rgb(160, 160, 160),
+OutlineHoveredColor = Rgb(130, 130, 130),
+OutlinePressedColor = Rgb(100, 100, 100),
+SeparatorTextColor = Rgb(20, 20, 20),
+SeparatorCenterColor = Rgb(120, 120, 120),
+SeparatorEdgesColor = Rgb(170, 170, 170),
+SeparatorEdgesTransparency = Alpha(60),
+ScrollbarColor = Rgb(215, 215, 215),
+ScrollbarHoveredColor = Rgb(195, 195, 195),
+ScrollbarPressedColor = Rgb(175, 175, 175),
+ScrollbarTransparency = Alpha(245),
+SliderHandleColor = Rgb(60, 60, 60),
+SliderHandleHoveredColor = Rgb(40, 40, 40),
+SliderHandlePressedColor = Rgb(20, 20, 20),
+SliderLeftColor = Rgb(90, 90, 90),
+SliderRightColor = Rgb(200, 200, 200),
+OverlayColor = Rgb(255, 255, 255),
 OverlayTransparency = 0.5,
 },
-colorVoid = {
-AccentColor = rgb(126, 40, 240),
-CheckboxColor = rgb(126, 40, 240),
-TextColor = rgb(232, 224, 250),
-TextSecondaryColor = rgb(148, 132, 176),
-TitleTextColor = rgb(255, 255, 255),
-PlaceholderColor = rgb(255, 255, 255),
-PlaceholderTransparency = alpha(20) * 0.75,
-BackgroundColor = rgb(8, 4, 16),
-BackgroundHoveredColor = rgb(16, 8, 30),
-BackgroundPressedColor = rgb(26, 12, 48),
-BackgroundTransparency = alpha(240),
-ModuleBackgroundColor = rgb(84, 28, 158),
-OutlineColor = rgb(48, 16, 88),
-OutlineHoveredColor = rgb(70, 24, 128),
-OutlinePressedColor = rgb(94, 32, 168),
-SeparatorTextColor = rgb(226, 214, 250),
-SeparatorCenterColor = rgb(140, 60, 250),
-SeparatorEdgesColor = rgb(84, 36, 160),
-SeparatorEdgesTransparency = alpha(140),
-ScrollbarColor = rgb(18, 8, 32),
-ScrollbarHoveredColor = rgb(28, 14, 50),
-ScrollbarPressedColor = rgb(40, 20, 70),
-ScrollbarTransparency = alpha(200),
-SliderHandleColor = rgb(146, 60, 255),
-SliderHandleHoveredColor = rgb(168, 96, 255),
-SliderHandlePressedColor = rgb(192, 132, 255),
-SliderLeftColor = rgb(96, 34, 190),
-SliderRightColor = rgb(22, 10, 40),
-OverlayColor = rgb(2, 0, 8),
+ColorVoid = {
+AccentColor = Rgb(126, 40, 240),
+CheckboxColor = Rgb(126, 40, 240),
+TextColor = Rgb(232, 224, 250),
+TextSecondaryColor = Rgb(148, 132, 176),
+TitleTextColor = Rgb(255, 255, 255),
+PlaceholderColor = Rgb(255, 255, 255),
+PlaceholderTransparency = Alpha(20) * 0.75,
+BackgroundColor = Rgb(8, 4, 16),
+BackgroundHoveredColor = Rgb(16, 8, 30),
+BackgroundPressedColor = Rgb(26, 12, 48),
+BackgroundTransparency = Alpha(240),
+ModuleBackgroundColor = Rgb(84, 28, 158),
+OutlineColor = Rgb(48, 16, 88),
+OutlineHoveredColor = Rgb(70, 24, 128),
+OutlinePressedColor = Rgb(94, 32, 168),
+SeparatorTextColor = Rgb(226, 214, 250),
+SeparatorCenterColor = Rgb(140, 60, 250),
+SeparatorEdgesColor = Rgb(84, 36, 160),
+SeparatorEdgesTransparency = Alpha(140),
+ScrollbarColor = Rgb(18, 8, 32),
+ScrollbarHoveredColor = Rgb(28, 14, 50),
+ScrollbarPressedColor = Rgb(40, 20, 70),
+ScrollbarTransparency = Alpha(200),
+SliderHandleColor = Rgb(146, 60, 255),
+SliderHandleHoveredColor = Rgb(168, 96, 255),
+SliderHandlePressedColor = Rgb(192, 132, 255),
+SliderLeftColor = Rgb(96, 34, 190),
+SliderRightColor = Rgb(22, 10, 40),
+OverlayColor = Rgb(2, 0, 8),
 OverlayTransparency = 0.72,
 },
-sizeDefault = {
+SizeDefault = {
 Scale = 1,
 HudScale = 1,
 TextSize = 15,
@@ -1594,7 +1465,7 @@ WindowScreenWidth = 460,
 CategoryMinWidth = 110,
 },
 
-utilityDefault = {
+UtilityDefault = {
 TextFont = Enum.Font.RobotoMono,
 TitleFont = Enum.Font.RobotoMono,
 ModuleAlignment = "Center",
@@ -1611,253 +1482,193 @@ RainbowSpeed = 0.5,
 },
 }
 
---[=[
-@within Meteor
-@prop ThemeList { [string]: { [string]: any } }
-
-Named colour themes usable with `Meteor.SetTheme`.
-]=]
-meteor.ThemeList = {
-Meteor = meteor.TemplateConfig.colorMeteor,
-Midnight = meteor.TemplateConfig.colorMidnight,
-Crimson = meteor.TemplateConfig.colorCrimson,
-Emerald = meteor.TemplateConfig.colorEmerald,
-Dark = meteor.TemplateConfig.darkFull,
-Ocean = meteor.TemplateConfig.colorOcean,
-Amber = meteor.TemplateConfig.colorAmber,
-Rose = meteor.TemplateConfig.colorRose,
-Glass = meteor.TemplateConfig.colorGlass,
-Lavender = meteor.TemplateConfig.colorLavender,
-Slate = meteor.TemplateConfig.colorSlate,
-Neon = meteor.TemplateConfig.colorNeon,
-Mono = meteor.TemplateConfig.colorMonochrome,
-Void = meteor.TemplateConfig.colorVoid,
+Meteor.ThemeList = {
+Meteor = Meteor.TemplateConfig.ColorMeteor,
+Midnight = Meteor.TemplateConfig.ColorMidnight,
+Crimson = Meteor.TemplateConfig.ColorCrimson,
+Emerald = Meteor.TemplateConfig.ColorEmerald,
+Dark = Meteor.TemplateConfig.DarkFull,
+Ocean = Meteor.TemplateConfig.ColorOcean,
+Amber = Meteor.TemplateConfig.ColorAmber,
+Rose = Meteor.TemplateConfig.ColorRose,
+Glass = Meteor.TemplateConfig.ColorGlass,
+Lavender = Meteor.TemplateConfig.ColorLavender,
+Slate = Meteor.TemplateConfig.ColorSlate,
+Neon = Meteor.TemplateConfig.ColorNeon,
+Mono = Meteor.TemplateConfig.ColorMonochrome,
+Void = Meteor.TemplateConfig.ColorVoid,
 }
-meteor.ThemeOrder = { "Meteor", "Midnight", "Crimson", "Emerald", "Ocean", "Amber", "Rose", "Lavender", "Slate", "Void", "Dark", "Glass", "Neon", "Mono" }
+Meteor.ThemeOrder = { "Meteor", "Midnight", "Crimson", "Emerald", "Ocean", "Amber", "Rose", "Lavender", "Slate", "Void", "Dark", "Glass", "Neon", "Mono" }
 
-for _, template in { meteor.TemplateConfig.colorMeteor, meteor.TemplateConfig.sizeDefault, meteor.TemplateConfig.utilityDefault } do
-for key, value in template do
-internal._rootConfig[key] = value
+for v, Template in { Meteor.TemplateConfig.ColorMeteor, Meteor.TemplateConfig.SizeDefault, Meteor.TemplateConfig.UtilityDefault } do
+for Key, Value3 in Template do
+Internal.RootConfig[Key] = Value3
 end
 end
 
---[=[
-@within Meteor
-@function UpdateGlobalConfig
-@param deltaStyle { [string]: any } -- a table containing the changes in style ex: `{ItemWidth = UDim.new(0, 100)}`
+function Meteor.UpdateGlobalConfig(DeltaStyle)
+local NeedsRefresh = false
+for Key, Value3 in DeltaStyle do
 
-Customizes the configuration which **every** widget will inherit from.
-
-Colour, transparency, font, scale and tooltip changes are applied live. Changes to sizes regenerate every widget
-(states, positions and open screens are kept).
-]=]
-function meteor.UpdateGlobalConfig(deltastyle)
-local needsrefresh = false
-for key, value in deltastyle do
-
-
-local current = internal._rootConfig[key]
-local same = current == value
-if not same and typeof(current) == "EnumItem" and typeof(value) == "EnumItem" then
-same = tostring(current.EnumType) == tostring(value.EnumType) and current.Name == value.Name
+local Current = Internal.RootConfig[Key]
+local Same = Current == Value3
+if not Same and typeof(Current) == "EnumItem" and typeof(Value3) == "EnumItem" then
+Same = tostring(Current.EnumType) == tostring(Value3.EnumType) and Current.Name == Value3.Name
 end
-if not same then
-internal._rootConfig[key] = value
-if not internal._isLiveConfigKey(key) then
-needsrefresh = true
+if not Same then
+Internal.RootConfig[Key] = Value3
+if not Internal.IsLiveConfigKey(Key) then
+NeedsRefresh = true
 end
 end
 end
-if internal._started then
-internal._applyTheme()
-internal._updateVisibility()
-if needsrefresh then
-meteor.ForceRefresh()
+if Internal.Started then
+Internal.ApplyTheme()
+Internal.UpdateVisibility()
+if NeedsRefresh then
+Meteor.ForceRefresh()
 end
 end
 end
 
---[=[
-@within Meteor
-@function PushConfig
-@param deltaStyle { [string]: any } -- a table containing the changes in style ex: `{TextSize = 20}`
-
-Allows cascading of a style by allowing styles to be locally and hierarchically applied.
-
-Each call to Meteor.PushConfig must be paired with a call to [Meteor.PopConfig].
-Changes only affect widgets generated while the config is pushed.
-]=]
-function meteor.PushConfig(deltastyle)
-local newconfig = setmetatable(table.clone(deltastyle), { __index = internal._config })
-table.insert(internal._configStack, internal._config)
-internal._config = newconfig
+function Meteor.PushConfig(DeltaStyle)
+local NewConfig = setmetatable(table.clone(DeltaStyle), { __index = Internal.Config })
+table.insert(Internal.ConfigStack, Internal.Config)
+Internal.Config = NewConfig
 end
 
---[=[
-@within Meteor
-@function PopConfig
-
-Ends a [Meteor.PushConfig] style.
-]=]
-function meteor.PopConfig()
-internal._config = table.remove(internal._configStack) or internal._rootConfig
+function Meteor.PopConfig()
+Internal.Config = table.remove(Internal.ConfigStack) or Internal.RootConfig
 end
 
---[=[
-@within Meteor
-@function SetTheme
-@param theme string | { [string]: any }
-
-Applies a colour theme from `Meteor.ThemeList` (or a table of colours). The theme state shown in the GUI tab
-is updated too, so the choice is saved with the profile.
-]=]
-function meteor.SetTheme(theme)
-local palette = if type(theme) == "string" then meteor.ThemeList[theme] else theme
-if palette == nil then
-warn(`[Meteor] unknown theme "{theme}"`)
+function Meteor.SetTheme(Theme2)
+local Palette = if type(Theme2) == "string" then Meteor.ThemeList[Theme2] else Theme2
+if Palette == nil then
+do end
 return
 end
 
-local merged = table.clone(meteor.TemplateConfig.colorMeteor)
-for key, value in palette do
-merged[key] = value
+local Merged = table.clone(Meteor.TemplateConfig.ColorMeteor)
+for Key, Value3 in Palette do
+Merged[Key] = Value3
 end
-meteor.UpdateGlobalConfig(merged)
-if internal._syncThemeStates then
-internal._syncThemeStates()
+Meteor.UpdateGlobalConfig(Merged)
+if Internal.SyncThemeStates then
+Internal.SyncThemeStates()
 end
-if type(theme) == "string" and internal._themeNameState then
-internal._themeNameState:set(theme)
+if type(Theme2) == "string" and Internal.ThemeNameState then
+Internal.ThemeNameState:set(Theme2)
 end
-end
-
---[=[
-@within Meteor
-@function ForceRefresh
-
-Destroys and regenerates every widget on the next cycle.
-]=]
-function meteor.ForceRefresh()
-internal._globalRefreshRequested = true
 end
 
+function Meteor.ForceRefresh()
+Internal.GlobalRefreshRequested = true
+end
 
-
-
-
-
-
-
-
-function internal._guiParent()
+function Internal.GuiParent()
 if type(gethui) == "function" then
-local ok, container = pcall(gethui)
-if ok and typeof(container) == "Instance" then
-return container
+local Ok, Container = pcall(gethui)
+if Ok and typeof(Container) == "Instance" then
+return Container
 end
 end
-local ok, coregui = pcall(function()
+local Ok, CoreGui = pcall(function()
 return game:GetService("CoreGui")
 end)
-if ok and coregui then
-local protected = true
+if Ok and CoreGui then
+local Protected = true
 pcall(function()
-local probe = Instance.new("Folder")
-probe.Parent = coregui
-probe:Destroy()
+local Probe = Instance.new("Folder")
+Probe.Parent = CoreGui
+Probe:Destroy()
 end)
-if protected then
-return coregui
+if Protected then
+return CoreGui
 end
 end
-return lp:WaitForChild("PlayerGui")
+return Lp:WaitForChild("PlayerGui")
 end
 
-function internal._generateRootInstance(parentinstance)
-local config = internal._rootConfig
-local layers = internal._layers
+function Internal.GenerateRootInstance(ParentInstance)
+local Config = Internal.RootConfig
+local Layers = Internal.Layers
 
-local screengui = widgets.new("ScreenGui", {
+local ScreenGui = Widgets.New("ScreenGui", {
 Name = "Meteor",
 ResetOnSpawn = false,
 IgnoreGuiInset = true,
 ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-DisplayOrder = config.DisplayOrder,
+DisplayOrder = Config.DisplayOrder,
 })
-layers.ScreenGui = screengui
+Layers.ScreenGui = ScreenGui
 
+local Hud = Widgets.Frame({ Name = "Hud", Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = ScreenGui })
+Layers.Hud = Hud
+Layers.HudScale = Widgets.New("UIScale", { Parent = Hud })
 
-local hud2 = widgets.frame({ Name = "Hud", Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = screengui })
-layers.Hud = hud2
-layers.HudScale = widgets.new("UIScale", { Parent = hud2 })
+local Gui = Widgets.Frame({ Name = "Gui", Size = UDim2.fromScale(1, 1), ZIndex = 2, Visible = false, Parent = ScreenGui })
+Layers.Gui = Gui
+Layers.GuiScale = Widgets.New("UIScale", { Parent = Gui })
 
-
-local gui2 = widgets.frame({ Name = "Gui", Size = UDim2.fromScale(1, 1), ZIndex = 2, Visible = false, Parent = screengui })
-layers.Gui = gui2
-layers.GuiScale = widgets.new("UIScale", { Parent = gui2 })
-
-local overlay = widgets.button({
+local Overlay = Widgets.Button({
 Name = "Overlay",
 Size = UDim2.fromScale(1, 1),
 BackgroundTransparency = 0,
 Modal = true,
 ZIndex = 1,
-Parent = gui2,
+Parent = Gui,
 })
-internal._theme(overlay, { BackgroundColor3 = "OverlayColor", BackgroundTransparency = "OverlayTransparency" })
-layers.Overlay = overlay
+Internal.Theme(Overlay, { BackgroundColor3 = "OverlayColor", BackgroundTransparency = "OverlayTransparency" })
+Layers.Overlay = Overlay
 
-layers.Pages = widgets.frame({ Name = "Pages", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = gui2 })
-layers.Free = widgets.frame({ Name = "Free", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = gui2 })
+Layers.Pages = Widgets.Frame({ Name = "Pages", Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = Gui })
+Layers.Free = Widgets.Frame({ Name = "Free", Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = Gui })
 
-local freeloose = widgets.frame({
+local FreeLoose = Widgets.Frame({
 Name = "Loose",
 AnchorPoint = Vector2.new(0, 1),
 Position = UDim2.new(0, 4, 1, -4),
 Size = UDim2.fromOffset(0, 0),
 AutomaticSize = Enum.AutomaticSize.XY,
-Parent = layers.Free,
+Parent = Layers.Free,
 })
-widgets.UIListLayout(freeloose, Enum.FillDirection.Vertical, 2)
-layers.FreeLoose = freeloose
+Widgets.UIListLayout(FreeLoose, Enum.FillDirection.Vertical, 2)
+Layers.FreeLoose = FreeLoose
 
-local topbar = widgets.frame({
+local TopBar = Widgets.Frame({
 Name = "TopBar",
 AnchorPoint = Vector2.new(0.5, 0),
 Position = UDim2.fromScale(0.5, 0),
 Size = UDim2.fromOffset(0, 0),
 AutomaticSize = Enum.AutomaticSize.XY,
 ZIndex = 4,
-Parent = gui2,
+Parent = Gui,
 })
-widgets.UIListLayout(topbar, Enum.FillDirection.Horizontal, 0)
-layers.TopBar = topbar
+Widgets.UIListLayout(TopBar, Enum.FillDirection.Horizontal, 0)
+Layers.TopBar = TopBar
 
-
-local screens = widgets.frame({ Name = "Screens", Size = UDim2.fromScale(1, 1), ZIndex = 10, Visible = false, Parent = gui2 })
-layers.Screens = screens
-local screenblocker = widgets.button({ Name = "Blocker", Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = screens })
-screenblocker.MouseButton1Click:Connect(function()
-internal._popScreen()
+local Screens = Widgets.Frame({ Name = "Screens", Size = UDim2.fromScale(1, 1), ZIndex = 10, Visible = false, Parent = Gui })
+Layers.Screens = Screens
+local ScreenBlocker = Widgets.Button({ Name = "Blocker", Size = UDim2.fromScale(1, 1), ZIndex = 1, Parent = Screens })
+ScreenBlocker.MouseButton1Click:Connect(function()
+Internal.PopScreen()
 end)
-screenblocker.MouseButton2Click:Connect(function()
-internal._popScreen()
+ScreenBlocker.MouseButton2Click:Connect(function()
+Internal.PopScreen()
 end)
 
-
-local popups = widgets.frame({ Name = "Popups", Size = UDim2.fromScale(1, 1), ZIndex = 20, Parent = gui2 })
-layers.Popups = popups
-local popupblocker = widgets.button({ Name = "Blocker", Size = UDim2.fromScale(1, 1), ZIndex = 1, Visible = false, Parent = popups })
-popupblocker.MouseButton1Click:Connect(function()
-internal._closePopup()
+local Popups = Widgets.Frame({ Name = "Popups", Size = UDim2.fromScale(1, 1), ZIndex = 20, Parent = Gui })
+Layers.Popups = Popups
+local PopupBlocker = Widgets.Button({ Name = "Blocker", Size = UDim2.fromScale(1, 1), ZIndex = 1, Visible = false, Parent = Popups })
+PopupBlocker.MouseButton1Click:Connect(function()
+Internal.ClosePopup()
 end)
-popupblocker.MouseButton2Click:Connect(function()
-internal._closePopup()
+PopupBlocker.MouseButton2Click:Connect(function()
+Internal.ClosePopup()
 end)
-layers.PopupBlocker = popupblocker
+Layers.PopupBlocker = PopupBlocker
 
-
-local hudeditorbar = widgets.frame({
+local HudEditorBar = Widgets.Frame({
 Name = "HudEditor",
 AnchorPoint = Vector2.new(0.5, 0),
 Position = UDim2.new(0.5, 0, 0, 4),
@@ -1865,14 +1676,13 @@ Size = UDim2.fromOffset(0, 0),
 AutomaticSize = Enum.AutomaticSize.XY,
 ZIndex = 25,
 Visible = false,
-Parent = gui2,
+Parent = Gui,
 })
-widgets.UIListLayout(hudeditorbar, Enum.FillDirection.Horizontal, 4)
-layers.HudEditorBar = hudeditorbar
+Widgets.UIListLayout(HudEditorBar, Enum.FillDirection.Horizontal, 4)
+Layers.HudEditorBar = HudEditorBar
 
-
-local tooltiplayer = widgets.frame({ Name = "Tooltip", Size = UDim2.fromScale(1, 1), ZIndex = 30, Parent = gui2 })
-local tooltip2 = widgets.label({
+local TooltipLayer = Widgets.Frame({ Name = "Tooltip", Size = UDim2.fromScale(1, 1), ZIndex = 30, Parent = Gui })
+local Tooltip = Widgets.Label({
 Name = "Tooltip",
 Size = UDim2.fromOffset(0, 0),
 AutomaticSize = Enum.AutomaticSize.XY,
@@ -1881,185 +1691,175 @@ Visible = false,
 TextXAlignment = Enum.TextXAlignment.Left,
 TextWrapped = false,
 ZIndex = 1,
-Parent = tooltiplayer,
+Parent = TooltipLayer,
 })
-tooltip2.BackgroundTransparency = 0
-internal._theme(tooltip2, { BackgroundColor3 = "BackgroundColor" })
-widgets.UIPadding(tooltip2, 4, 4, 4, 4)
-widgets.new("UISizeConstraint", { MaxSize = Vector2.new(360, math.huge), Parent = tooltip2 })
-layers.Tooltip = tooltip2
+Tooltip.BackgroundTransparency = 0
+Internal.Theme(Tooltip, { BackgroundColor3 = "BackgroundColor" })
+Widgets.UIPadding(Tooltip, 4, 4, 4, 4)
+Widgets.New("UISizeConstraint", { MaxSize = Vector2.new(360, math.huge), Parent = Tooltip })
+Layers.Tooltip = Tooltip
 
-
-local notifications = widgets.frame({
+local Notifications = Widgets.Frame({
 Name = "Notifications",
 AnchorPoint = Vector2.new(1, 1),
 Position = UDim2.new(1, -8, 1, -8),
 Size = UDim2.fromOffset(280, 0),
 AutomaticSize = Enum.AutomaticSize.Y,
 ZIndex = 40,
-Parent = screengui,
+Parent = ScreenGui,
 })
-local notificationlayout = widgets.UIListLayout(notifications, Enum.FillDirection.Vertical, 4)
-notificationlayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
-layers.Notifications = notifications
+local NotificationLayout = Widgets.UIListLayout(Notifications, Enum.FillDirection.Vertical, 4)
+NotificationLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+Layers.Notifications = Notifications
 
-
-local mobilebutton = widgets.button({
+local MobileButton = Widgets.Button({
 Name = "MobileButton",
 Position = UDim2.fromOffset(8, 64),
 Size = UDim2.fromOffset(40, 40),
 BackgroundTransparency = 0,
 Text = "M",
 ZIndex = 45,
-Parent = screengui,
+Parent = ScreenGui,
 })
-internal._theme(mobilebutton, { BackgroundColor3 = "AccentColor", TextColor3 = "TitleTextColor", Font = "TitleFont" })
-mobilebutton.TextSize = 22
-widgets.new("UICorner", { CornerRadius = UDim.new(0, 6), Parent = mobilebutton })
-local mobilestroke = widgets.new("UIStroke", { Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = mobilebutton })
-internal._theme(mobilestroke, { Color = "OutlineColor" })
-local mobiledragged = false
-mobilebutton.InputBegan:Connect(function(input)
-if widgets.isClick(input) then
-mobiledragged = false
-local startposition = mobilebutton.Position
-widgets.beginDrag(input, function(delta)
-if delta.Magnitude > 6 then
-mobiledragged = true
+Internal.Theme(MobileButton, { BackgroundColor3 = "AccentColor", TextColor3 = "TitleTextColor", Font = "TitleFont" })
+MobileButton.TextSize = 22
+Widgets.New("UICorner", { CornerRadius = UDim.new(0, 6), Parent = MobileButton })
+local MobileStroke = Widgets.New("UIStroke", { Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = MobileButton })
+Internal.Theme(MobileStroke, { Color = "OutlineColor" })
+local MobileDragged = false
+MobileButton.InputBegan:Connect(function(Input)
+if Widgets.IsClick(Input) then
+MobileDragged = false
+local StartPosition = MobileButton.Position
+Widgets.BeginDrag(Input, function(Delta2)
+if Delta2.Magnitude > 6 then
+MobileDragged = true
 end
-if mobiledragged then
-mobilebutton.Position = UDim2.fromOffset(startposition.X.Offset + delta.X, startposition.Y.Offset + delta.Y)
-end
-end)
+if MobileDragged then
+MobileButton.Position = UDim2.fromOffset(StartPosition.X.Offset + Delta2.X, StartPosition.Y.Offset + Delta2.Y)
 end
 end)
-mobilebutton.Activated:Connect(function()
-if not mobiledragged then
-meteor.Toggle()
 end
 end)
-layers.MobileButton = mobilebutton
+MobileButton.Activated:Connect(function()
+if not MobileDragged then
+Meteor.Toggle()
+end
+end)
+Layers.MobileButton = MobileButton
 
-screengui.Parent = parentinstance
-internal._rootInstance = screengui
-internal._applyScale()
-return screengui
+ScreenGui.Parent = ParentInstance
+Internal.RootInstance = ScreenGui
+Internal.ApplyScale()
+return ScreenGui
 end
 
-internal.WidgetConstructor("Root", {
-hasState = false,
-hasChildren = true,
+Internal.WidgetConstructor("Root", {
+HasState = false,
+HasChildren = true,
 Args = {},
 Events = {},
 Generate = function()
-return internal._layers.Free
+return Internal.Layers.Free
 end,
 Update = function() end,
 Discard = function() end,
-ChildAdded = function(_thiswidget, childwidget)
-local childtype = childwidget.type
-if childtype == "Tab" then
-return internal._layers.Pages
-elseif childtype == "Window" or childtype == "SearchWindow" or childtype == "FavoritesWindow" then
-return internal._layers.Free
+ChildAdded = function(ThisWidget, ChildWidget)
+local ChildType = ChildWidget.type
+if ChildType == "Tab" then
+return Internal.Layers.Pages
+elseif ChildType == "Window" or ChildType == "SearchWindow" or ChildType == "FavoritesWindow" then
+return Internal.Layers.Free
 end
-return internal._layers.FreeLoose
+return Internal.Layers.FreeLoose
 end,
 })
 
-function internal._updateVisibility()
-local layers = internal._layers
-if layers.Gui == nil then
+function Internal.UpdateVisibility()
+local Layers = Internal.Layers
+if Layers.Gui == nil then
 return
 end
-local config = internal._rootConfig
-local screenopen = #internal._screenStack > 0
-local editing = internal._hudEditing
+local Config = Internal.RootConfig
+local ScreenOpen = #Internal.ScreenStack > 0
+local Editing = Internal.HudEditing
 
-layers.Gui.Visible = internal._open
-layers.Screens.Visible = screenopen and not editing
-layers.Pages.Visible = not screenopen and not editing
-layers.Free.Visible = not screenopen and not editing
-layers.TopBar.Visible = not screenopen and not editing
-layers.HudEditorBar.Visible = editing
-layers.Overlay.BackgroundTransparency = if editing then 1 else config.OverlayTransparency
+Layers.Gui.Visible = Internal.Open
+Layers.Screens.Visible = ScreenOpen and not Editing
+Layers.Pages.Visible = not ScreenOpen and not Editing
+Layers.Free.Visible = not ScreenOpen and not Editing
+Layers.TopBar.Visible = not ScreenOpen and not Editing
+Layers.HudEditorBar.Visible = Editing
+Layers.Overlay.BackgroundTransparency = if Editing then 1 else Config.OverlayTransparency
 
-local hudvisible = internal._hudActive ~= false
-if internal._open and config.HideHud and not editing then
-hudvisible = false
+local HudVisible = Internal.HudActive ~= false
+if Internal.Open and Config.HideHud and not Editing then
+HudVisible = false
 end
-layers.Hud.Visible = hudvisible
-layers.Hud.ZIndex = if editing then 26 else 1
+Layers.Hud.Visible = HudVisible
+Layers.Hud.ZIndex = if Editing then 26 else 1
 
-local showmobile = config.ShowMobileButton
-if showmobile == "Auto" then
-showmobile = userinputservice.TouchEnabled
+local ShowMobile = Config.ShowMobileButton
+if ShowMobile == "Auto" then
+ShowMobile = UserInputService.TouchEnabled
 end
-layers.MobileButton.Visible = showmobile == true
+Layers.MobileButton.Visible = ShowMobile == true
 end
 
+function Internal.WindowFrame(Title2, Width, Options2)
+Options2 = Options2 or {}
+local Config = Internal.Config
+local HeaderHeight = Config.TitleTextSize + Config.Pad * 2
 
-
-
-
-
-
-
-function internal._windowFrame(title, width, options)
-options = options or {}
-local config = internal._config
-local headerheight = config.TitleTextSize + config.Pad * 2
-
-local window2 = widgets.frame({
+local Window = Widgets.Frame({
 Name = "Window",
-Size = UDim2.fromOffset(width, 0),
+Size = UDim2.fromOffset(Width, 0),
 AutomaticSize = Enum.AutomaticSize.Y,
 })
-widgets.UIListLayout(window2, Enum.FillDirection.Vertical, 0)
+Widgets.UIListLayout(Window, Enum.FillDirection.Vertical, 0)
 
-local header = widgets.button({
+local Header = Widgets.Button({
 Name = "Header",
-Size = UDim2.new(1, 0, 0, headerheight),
+Size = UDim2.new(1, 0, 0, HeaderHeight),
 BackgroundTransparency = 0,
 LayoutOrder = 1,
-Parent = window2,
+Parent = Window,
 })
-internal._theme(header, { BackgroundColor3 = "AccentColor" })
+Internal.Theme(Header, { BackgroundColor3 = "AccentColor" })
 
-local icon2 = widgets.label({
+local Icon = Widgets.Label({
 Name = "Icon",
-Size = UDim2.new(0, headerheight, 1, 0),
-Text = options.Icon or "",
-Visible = options.Icon ~= nil and options.Icon ~= "",
-Parent = header,
+Size = UDim2.new(0, HeaderHeight, 1, 0),
+Text = Options2.Icon or "",
+Visible = Options2.Icon ~= nil and Options2.Icon ~= "",
+Parent = Header,
 }, true)
 
-local title2 = widgets.label({
+local Title = Widgets.Label({
 Name = "Title",
-Size = UDim2.new(1, -headerheight * 2, 1, 0),
-Position = UDim2.fromOffset(headerheight, 0),
-Text = title,
+Size = UDim2.new(1, -HeaderHeight * 2, 1, 0),
+Position = UDim2.fromOffset(HeaderHeight, 0),
+Text = Title2,
 TextTruncate = Enum.TextTruncate.AtEnd,
-Parent = header,
+Parent = Header,
 }, true)
 
-
-local triangle = widgets.label({
+local Triangle = Widgets.Label({
 Name = "Triangle",
 AnchorPoint = Vector2.new(1, 0),
 Position = UDim2.fromScale(1, 0),
-Size = UDim2.new(0, headerheight, 1, 0),
+Size = UDim2.new(0, HeaderHeight, 1, 0),
 Text = ">",
-Visible = options.Triangle ~= false,
-Parent = header,
+Visible = Options2.Triangle ~= false,
+Parent = Header,
 })
-triangle.Font = Enum.Font.GothamBold
-triangle.TextSize = config.TextSize - 3
-internal._themed[triangle].Font = nil
-internal._themed[triangle].TextSize = nil
+Triangle.Font = Enum.Font.GothamBold
+Triangle.TextSize = Config.TextSize - 3
+Internal.Themed[Triangle].Font = nil
+Internal.Themed[Triangle].TextSize = nil
 
-local padding = options.Padding or config.WindowPadding
-local body2 = widgets.new("ScrollingFrame", {
+local Padding = Options2.Padding or Config.WindowPadding
+local Body = Widgets.New("ScrollingFrame", {
 Name = "Body",
 Size = UDim2.new(1, 0, 0, 0),
 AutomaticSize = Enum.AutomaticSize.None,
@@ -2072,2068 +1872,1723 @@ ElasticBehavior = Enum.ElasticBehavior.Never,
 BorderSizePixel = 0,
 BackgroundTransparency = 0,
 LayoutOrder = 2,
-Parent = window2,
+Parent = Window,
 })
-internal._theme(body2, {
+Internal.Theme(Body, {
 BackgroundColor3 = "BackgroundColor",
 BackgroundTransparency = "BackgroundTransparency",
 ScrollBarImageColor3 = "ScrollbarPressedColor",
 })
-local sizeconstraint = widgets.new("UISizeConstraint", {
-MaxSize = Vector2.new(math.huge, options.MaxHeight or 600),
-Parent = body2,
+local SizeConstraint = Widgets.New("UISizeConstraint", {
+MaxSize = Vector2.new(math.huge, Options2.MaxHeight or 600),
+Parent = Body,
 })
-widgets.UIPadding(body2, padding, padding, padding, padding)
-local bodylayout = widgets.UIListLayout(body2, Enum.FillDirection.Vertical, options.Spacing or config.Spacing)
-local function updatebodysize()
-local contentsize = bodylayout.AbsoluteContentSize
-if typeof(contentsize) ~= "Vector2" then return end
-local contentheight = math.max(0, contentsize.Y / math.max(widgets.scale(), 0.1) + padding * 2)
-local maxheight = math.min(sizeconstraint.MaxSize.Y, internal._maxWindowHeight(80))
-body2.CanvasSize = UDim2.fromOffset(0, contentheight)
-body2.Size = UDim2.new(1, 0, 0, math.min(contentheight, maxheight))
+Widgets.UIPadding(Body, Padding, Padding, Padding, Padding)
+local BodyLayout = Widgets.UIListLayout(Body, Enum.FillDirection.Vertical, Options2.Spacing or Config.Spacing)
+local function UpdateBodySize()
+local ContentSize = BodyLayout.AbsoluteContentSize
+if typeof(ContentSize) ~= "Vector2" then return end
+local ContentHeight = math.max(0, ContentSize.Y / math.max(Widgets.Scale(), 0.1) + Padding * 2)
+local MaxHeight = math.min(SizeConstraint.MaxSize.Y, Internal.MaxWindowHeight(80))
+Body.CanvasSize = UDim2.fromOffset(0, ContentHeight)
+Body.Size = UDim2.new(1, 0, 0, math.min(ContentHeight, MaxHeight))
 end
-bodylayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updatebodysize)
-sizeconstraint:GetPropertyChangedSignal("MaxSize"):Connect(updatebodysize)
-updatebodysize()
+BodyLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(UpdateBodySize)
+SizeConstraint:GetPropertyChangedSignal("MaxSize"):Connect(UpdateBodySize)
+UpdateBodySize()
 
 return {
-Window = window2,
-Header = header,
-Icon = icon2,
-Title = title2,
-Triangle = triangle,
-Body = body2,
-SizeConstraint = sizeconstraint,
-headerHeight = headerheight,
+Window = Window,
+Header = Header,
+Icon = Icon,
+Title = Title,
+Triangle = Triangle,
+Body = Body,
+SizeConstraint = SizeConstraint,
+HeaderHeight = HeaderHeight,
 }
 end
 
-function internal._maxWindowHeight(offset)
-local camera = workspace.CurrentCamera
-local viewport = if camera then camera.ViewportSize else Vector2.new(1280, 720)
-return math.max(120, viewport.Y / math.max(internal._rootConfig.Scale, 0.1) - (offset or 80))
+function Internal.MaxWindowHeight(Offset)
+local Camera = workspace.CurrentCamera
+local Viewport = if Camera then Camera.ViewportSize else Vector2.new(1280, 720)
+return math.max(120, Viewport.Y / math.max(Internal.RootConfig.Scale, 0.1) - (Offset or 80))
 end
 
+function Internal.MakeScreenDraggable(Frame, Handle2)
+Handle2 = Handle2 or Frame:FindFirstChild("Header")
+if Handle2 == nil then
+return
+end
+Handle2.InputBegan:Connect(function(Input)
+if not Widgets.IsClick(Input) then
+return
+end
 
-function internal._makeScreenDraggable(frame, handle)
-handle = handle or frame:FindFirstChild("Header")
-if handle == nil then
+local Pointer = Widgets.Pointer(Input)
+local Absolute = Handle2.AbsolutePosition
+if Pointer.X >= Absolute.X + Handle2.AbsoluteSize.X - Handle2.AbsoluteSize.Y * 2.2 then
 return
 end
-handle.InputBegan:Connect(function(input)
-if not widgets.isClick(input) then
+Frame.ZIndex = Internal.NextZ()
+if Internal.Layers.Gui == nil then
 return
 end
-
-local pointer = widgets.pointer(input)
-local absolute = handle.AbsolutePosition
-if pointer.X >= absolute.X + handle.AbsoluteSize.X - handle.AbsoluteSize.Y * 2.2 then
-return
+local Start = Widgets.ToLocal(Frame.AbsolutePosition)
+local Dragged = false
+Widgets.BeginDrag(Input, function(Delta2)
+if Delta2.Magnitude > 3 then
+Dragged = true
 end
-frame.ZIndex = internal._nextZ()
-if internal._layers.Gui == nil then
-return
+if Dragged then
+local Scale = Widgets.Scale()
+local Gui2 = Internal.Layers.Gui
+local GuiSize = Gui2.AbsoluteSize / Scale
+if GuiSize.X <= 0 then
+local Camera = workspace.CurrentCamera
+GuiSize = (if Camera then Camera.ViewportSize else Vector2.new(1280, 720)) / Scale
 end
-local start = widgets.toLocal(frame.AbsolutePosition)
-local dragged = false
-widgets.beginDrag(input, function(delta)
-if delta.Magnitude > 3 then
-dragged = true
-end
-if dragged then
-local scale = widgets.scale()
-local gui = internal._layers.Gui
-local guisize = gui.AbsoluteSize / scale
-if guisize.X <= 0 then
-local camera = workspace.CurrentCamera
-guisize = (if camera then camera.ViewportSize else Vector2.new(1280, 720)) / scale
-end
-local position = start + delta / scale
-frame.AnchorPoint = Vector2.new(0, 0)
-frame.Position = UDim2.fromOffset(
-math.clamp(position.X, 0, math.max(0, guisize.X - frame.AbsoluteSize.X / scale)),
-math.clamp(position.Y, 0, math.max(0, guisize.Y - frame.AbsoluteSize.Y / scale))
+local Position = Start + Delta2 / Scale
+Frame.AnchorPoint = Vector2.new(0, 0)
+Frame.Position = UDim2.fromOffset(
+math.clamp(Position.X, 0, math.max(0, GuiSize.X - Frame.AbsoluteSize.X / Scale)),
+math.clamp(Position.Y, 0, math.max(0, GuiSize.Y - Frame.AbsoluteSize.Y / Scale))
 )
 end
 end)
 end)
 end
 
-
-function internal._pushScreen(frame, onclose)
-local stack = internal._screenStack
-local top = stack[#stack]
-if top then
-top.frame.Visible = false
+function Internal.PushScreen(Frame, OnClose)
+local Stack = Internal.ScreenStack
+local Top = Stack[#Stack]
+if Top then
+Top.frame.Visible = false
 end
-internal._closePopup()
-frame.AnchorPoint = Vector2.new(0.5, 0.5)
-frame.Position = UDim2.fromScale(0.5, 0.5)
-frame.ZIndex = 2
-frame.Visible = true
-frame.Parent = internal._layers.Screens
-internal._makeScreenDraggable(frame)
-table.insert(stack, { frame = frame, onClose = onclose })
-internal._tooltipTarget = nil
-internal._updateVisibility()
+Internal.ClosePopup()
+Frame.AnchorPoint = Vector2.new(0.5, 0.5)
+Frame.Position = UDim2.fromScale(0.5, 0.5)
+Frame.ZIndex = 2
+Frame.Visible = true
+Frame.Parent = Internal.Layers.Screens
+Internal.MakeScreenDraggable(Frame)
+table.insert(Stack, { frame = Frame, OnClose = OnClose })
+Internal.TooltipTarget = nil
+Internal.UpdateVisibility()
 end
 
-function internal._popScreen()
-local entry = table.remove(internal._screenStack)
-if entry == nil then
+function Internal.PopScreen()
+local Entry = table.remove(Internal.ScreenStack)
+if Entry == nil then
 return
 end
-internal._closePopup()
-entry.frame.Parent = nil
-if entry.onClose then
-entry.onClose()
+Internal.ClosePopup()
+Entry.frame.Parent = nil
+if Entry.OnClose then
+Entry.OnClose()
 end
-local top = internal._screenStack[#internal._screenStack]
-if top then
-top.frame.Visible = true
+local Top = Internal.ScreenStack[#Internal.ScreenStack]
+if Top then
+Top.frame.Visible = true
 end
-internal._tooltipTarget = nil
-internal._updateVisibility()
-end
-
-function internal._closeScreens()
-while #internal._screenStack > 0 do
-internal._popScreen()
-end
+Internal.TooltipTarget = nil
+Internal.UpdateVisibility()
 end
 
-function internal._openPopup(frame, onclose)
-internal._closePopup()
-internal._popup = { frame = frame, onClose = onclose }
-frame.ZIndex = 2
-frame.Parent = internal._layers.Popups
-internal._layers.PopupBlocker.Visible = true
+function Internal.CloseScreens()
+while #Internal.ScreenStack > 0 do
+Internal.PopScreen()
+end
 end
 
-function internal._closePopup()
-local popup = internal._popup
-if popup == nil then
+function Internal.OpenPopup(Frame, OnClose)
+Internal.ClosePopup()
+Internal.Popup = { frame = Frame, OnClose = OnClose }
+Frame.ZIndex = 2
+Frame.Parent = Internal.Layers.Popups
+Internal.Layers.PopupBlocker.Visible = true
+end
+
+function Internal.ClosePopup()
+local Popup = Internal.Popup
+if Popup == nil then
 return
 end
-internal._popup = nil
-internal._layers.PopupBlocker.Visible = false
-if popup.onClose then
-popup.onClose()
+Internal.Popup = nil
+Internal.Layers.PopupBlocker.Visible = false
+if Popup.OnClose then
+Popup.OnClose()
 end
-if popup.frame.Parent == internal._layers.Popups then
-popup.frame.Parent = nil
+if Popup.frame.Parent == Internal.Layers.Popups then
+Popup.frame.Parent = nil
 end
 end
 
-table.insert(internal._postCycleCallbacks, function()
-if internal._cycleTick % 600 == 0 then
-internal._sweepThemed()
+table.insert(Internal.PostCycleCallbacks, function()
+if Internal.CycleTick % 600 == 0 then
+Internal.SweepThemed()
 end
 end)
 
-table.insert(internal._postCycleCallbacks, function()
-local layers = internal._layers
-local tooltip = layers.Tooltip
-if tooltip == nil then
+table.insert(Internal.PostCycleCallbacks, function()
+local Layers = Internal.Layers
+local Tooltip2 = Layers.Tooltip
+if Tooltip2 == nil then
 return
 end
-local target = internal._tooltipTarget
-local show = false
-if target and internal._open and internal._rootConfig.ShowTooltips and internal._drag == nil then
-if target.object.Parent == nil or not target.object.Visible then
-internal._tooltipTarget = nil
-elseif os.clock() - target.time > 0.5 then
-local text = target.getText()
-if text ~= nil and text ~= "" then
-show = true
-if tooltip.Text ~= text then
-tooltip.Text = text
+local Target = Internal.TooltipTarget
+local Show = false
+if Target and Internal.Open and Internal.RootConfig.ShowTooltips and Internal.Drag == nil then
+if Target.object.Parent == nil or not Target.object.Visible then
+Internal.TooltipTarget = nil
+elseif os.clock() - Target.time > 0.5 then
+local Text2 = Target.GetText()
+if Text2 ~= nil and Text2 ~= "" then
+Show = true
+if Tooltip2.Text ~= Text2 then
+Tooltip2.Text = Text2
 end
-local position = widgets.toLocal(userinputservice:GetMouseLocation()) + Vector2.new(12, 12)
-local guisize = layers.Gui.AbsoluteSize / widgets.scale()
-local size = tooltip.AbsoluteSize / widgets.scale()
-position = Vector2.new(math.min(position.X, guisize.X - size.X - 4), math.min(position.Y, guisize.Y - size.Y - 4))
-tooltip.Position = UDim2.fromOffset(position.X, position.Y)
+local Position = Widgets.ToLocal(UserInputService:GetMouseLocation()) + Vector2.new(12, 12)
+local GuiSize = Layers.Gui.AbsoluteSize / Widgets.Scale()
+local Size = Tooltip2.AbsoluteSize / Widgets.Scale()
+Position = Vector2.new(math.min(Position.X, GuiSize.X - Size.X - 4), math.min(Position.Y, GuiSize.Y - Size.Y - 4))
+Tooltip2.Position = UDim2.fromOffset(Position.X, Position.Y)
 end
 end
 end
-if tooltip.Visible ~= show then
-tooltip.Visible = show
+if Tooltip2.Visible ~= Show then
+Tooltip2.Visible = Show
 end
 end)
 
---[=[
-@within Meteor
-@function Notify
-@param title string
-@param text string?
-@param duration number? -- seconds, default 4
-
-Shows a small Meteor styled toast in the bottom right corner.
-]=]
-function meteor.Notify(title, text, duration)
-local layers = internal._layers
-if layers.Notifications == nil then
+function Meteor.Notify(Title2, Text2, Duration)
+local Layers = Internal.Layers
+if Layers.Notifications == nil then
 return
 end
-local config = internal._rootConfig
-local toast = widgets.frame({
+local Config = Internal.RootConfig
+local Toast = Widgets.Frame({
 Name = "Toast",
 Size = UDim2.new(1, 0, 0, 0),
 AutomaticSize = Enum.AutomaticSize.Y,
 BackgroundTransparency = 0,
-Parent = layers.Notifications,
+Parent = Layers.Notifications,
 })
-internal._theme(toast, { BackgroundColor3 = "BackgroundColor" })
-local strip = widgets.frame({ Size = UDim2.new(0, 2, 1, 0), BackgroundTransparency = 0, Parent = toast })
-internal._theme(strip, { BackgroundColor3 = "AccentColor" })
-widgets.UIPadding(toast, 8, 6, 5, 5)
-widgets.UIListLayout(toast, Enum.FillDirection.Vertical, 1)
-widgets.label({ Size = UDim2.new(1, 0, 0, config.TitleTextSize + 2), Text = title, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1, Parent = toast }, true)
-if text and text ~= "" then
-local body = widgets.label({
+Internal.Theme(Toast, { BackgroundColor3 = "BackgroundColor" })
+local Strip2 = Widgets.Frame({ Size = UDim2.new(0, 2, 1, 0), BackgroundTransparency = 0, Parent = Toast })
+Internal.Theme(Strip2, { BackgroundColor3 = "AccentColor" })
+Widgets.UIPadding(Toast, 8, 6, 5, 5)
+Widgets.UIListLayout(Toast, Enum.FillDirection.Vertical, 1)
+Widgets.Label({ Size = UDim2.new(1, 0, 0, Config.TitleTextSize + 2), Text = Title2, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1, Parent = Toast }, true)
+if Text2 and Text2 ~= "" then
+local Body2 = Widgets.Label({
 Size = UDim2.new(1, 0, 0, 0),
 AutomaticSize = Enum.AutomaticSize.Y,
-Text = text,
+Text = Text2,
 TextWrapped = true,
 TextXAlignment = Enum.TextXAlignment.Left,
 LayoutOrder = 2,
-Parent = toast,
+Parent = Toast,
 })
-internal._theme(body, { TextColor3 = "TextSecondaryColor" })
+Internal.Theme(Body2, { TextColor3 = "TextSecondaryColor" })
 end
-task.delay(duration or 4, function()
-toast:Destroy()
+task.delay(Duration or 4, function()
+Toast:Destroy()
 end)
 end
 
---[=[
-@within Meteor
-@function ChatInfo
-@param message string -- rich text
-
-Sends a client-side chat message with the "[Meteor]" prefix (Meteor's ChatUtils.info). Falls back to a
-notification when TextChatService is not in use.
-]=]
-function meteor.ChatInfo(message)
-local accent = widgets.colorToHex(internal._rootConfig.AccentColor)
-local prefix = `<font color="#AAAAAA">[</font><font color="{accent}">Meteor</font><font color="#AAAAAA">]</font> `
-local success = pcall(function()
-if textchatservice.ChatVersion ~= Enum.ChatVersion.TextChatService then
+function Meteor.ChatInfo(Message)
+local Accent = Widgets.ColorToHex(Internal.RootConfig.AccentColor)
+local Prefix = `<font color="#AAAAAA">[</font><font color="{Accent}">Meteor</font><font color="#AAAAAA">]</font> `
+local Success = pcall(function()
+if TextChatService.ChatVersion ~= Enum.ChatVersion.TextChatService then
 error("legacy chat")
 end
-local channels = textchatservice:FindFirstChild("TextChannels")
-local general = channels and channels:FindFirstChild("RBXGeneral")
-if general == nil then
+local Channels = TextChatService:FindFirstChild("TextChannels")
+local General = Channels and Channels:FindFirstChild("RBXGeneral")
+if General == nil then
 error("no channel")
 end
-general:DisplaySystemMessage(prefix .. `<font color="#AAAAAA">{message}</font>`)
+General:DisplaySystemMessage(Prefix .. `<font color="#AAAAAA">{Message}</font>`)
 end)
-if not success then
-local plain = string.gsub(message, "<[^>]+>", "")
-meteor.Notify("Meteor", plain, 3)
+if not Success then
+local Plain = string.gsub(Message, "<[^>]+>", "")
+Meteor.Notify("Meteor", Plain, 3)
 end
 end
 
-
-
-
-
-
-
---[=[
-@within Meteor
-@function SetOpen
-@param open boolean
-
-Opens or closes the click GUI.
-]=]
-function meteor.SetOpen(open)
-open = open == true
-if internal._open == open then
+function Meteor.SetOpen(Open)
+Open = Open == true
+if Internal.Open == Open then
 return
 end
-internal._open = open
-if not open then
-internal._closePopup()
-internal._closeScreens()
-internal._hudEditing = false
-internal._captureKey = nil
-internal._tooltipTarget = nil
-internal._drag = nil
-local focused = userinputservice:GetFocusedTextBox()
-if focused and focused:IsDescendantOf(internal._rootInstance) then
-focused:ReleaseFocus()
+Internal.Open = Open
+if not Open then
+Internal.ClosePopup()
+Internal.CloseScreens()
+Internal.HudEditing = false
+Internal.CaptureKey = nil
+Internal.TooltipTarget = nil
+Internal.Drag = nil
+local Focused = UserInputService:GetFocusedTextBox()
+if Focused and Focused:IsDescendantOf(Internal.RootInstance) then
+Focused:ReleaseFocus()
 end
 end
-internal._updateVisibility()
+Internal.UpdateVisibility()
 end
 
---[=[
-@within Meteor
-@function GetScreenGui
-@return ScreenGui?
-]=]
-function meteor.GetScreenGui()
-return internal._rootInstance
+function Meteor.GetScreenGui()
+return Internal.RootInstance
 end
 
---[=[
-@within Meteor
-@function Toggle
-
-Toggles the click GUI (bound to Right Shift by default).
-]=]
-function meteor.Toggle()
-meteor.SetOpen(not internal._open)
+function Meteor.Toggle()
+Meteor.SetOpen(not Internal.Open)
 end
 
---[=[
-@within Meteor
-@function IsOpen
-@return boolean
-]=]
-function meteor.IsOpen()
-return internal._open
+function Meteor.IsOpen()
+return Internal.Open
 end
 
+function Internal.OnInputBegan(Input, GameProcessed2)
 
-
-
-
-
-
-function internal._onInputBegan(input, gameprocessed)
-
-if internal._captureKey then
-local key = widgets.inputToKey(input)
-if key then
-local callback = internal._captureKey
-internal._captureKey = nil
-callback(key)
+if Internal.CaptureKey then
+local Key = Widgets.InputToKey(Input)
+if Key then
+local Callback = Internal.CaptureKey
+Internal.CaptureKey = nil
+Callback(Key)
 end
 return
 end
 
-local key = widgets.inputToKey(input)
-if key == nil then
+local Key = Widgets.InputToKey(Input)
+if Key == nil then
 return
 end
 
-
-if userinputservice:GetFocusedTextBox() ~= nil then
+if UserInputService:GetFocusedTextBox() ~= nil then
 return
 end
 
-if key == internal._rootConfig.ToggleKey then
-meteor.Toggle()
+if Key == Internal.RootConfig.ToggleKey then
+Meteor.Toggle()
 return
 end
 
-if internal._open then
-if key == Enum.KeyCode.Backspace and #internal._screenStack > 0 then
-internal._popScreen()
+if Internal.Open then
+if Key == Enum.KeyCode.Backspace and #Internal.ScreenStack > 0 then
+Internal.PopScreen()
 end
 
 return
 end
-if gameprocessed and input.UserInputType == Enum.UserInputType.Keyboard then
+if GameProcessed2 and Input.UserInputType == Enum.UserInputType.Keyboard then
 return
 end
 
-for _, module in internal._modules do
-local state = module.state
-if state.keybind.value == key then
-internal._toggleModule(module, true)
+for v, Module in Internal.Modules do
+local State = Module.state
+if State.keybind.value == Key then
+Internal.ToggleModule(Module, true)
 end
 end
 
 end
 
-function internal._onInputEnded(input, _gameprocessed)
-if internal._drag and widgets.isClick(input) then
-local drag = internal._drag
-internal._drag = nil
-if drag.onEnd then
-drag.onEnd()
+function Internal.OnInputEnded(Input, GameProcessed)
+if Internal.Drag and Widgets.IsClick(Input) then
+local Drag = Internal.Drag
+Internal.Drag = nil
+if Drag.OnEnd then
+Drag.OnEnd()
 end
 end
 
-local key = widgets.inputToKey(input)
-if key == nil or internal._open or userinputservice:GetFocusedTextBox() ~= nil then
+local Key = Widgets.InputToKey(Input)
+if Key == nil or Internal.Open or UserInputService:GetFocusedTextBox() ~= nil then
 return
 end
-for _, module in internal._modules do
-local state = module.state
-if state.toggleOnRelease.value and state.keybind.value == key then
-internal._toggleModule(module, true)
+for v, Module in Internal.Modules do
+local State = Module.state
+if State.ToggleOnRelease.value and State.keybind.value == Key then
+Internal.ToggleModule(Module, true)
 end
 end
 end
 
-function internal._onInputChanged(input)
-local drag = internal._drag
-if drag == nil then
+function Internal.OnInputChanged(Input)
+local Drag = Internal.Drag
+if Drag == nil then
 return
 end
-local inputtype = input.UserInputType
-if inputtype == Enum.UserInputType.MouseMovement and not drag.touch or inputtype == Enum.UserInputType.Touch and drag.touch then
-local position = widgets.pointer(input)
-drag.onMove(position - drag.start, position)
+local InputType = Input.UserInputType
+if InputType == Enum.UserInputType.MouseMovement and not Drag.touch or InputType == Enum.UserInputType.Touch and Drag.touch then
+local Position = Widgets.Pointer(Input)
+Drag.OnMove(Position - Drag.start, Position)
 end
 end
 
-
-
-
-
-
-
---[=[
-@within Meteor
-@function Init
-@param parentInstance Instance? -- where Meteor will place its ScreenGui. Default is the local player's PlayerGui.
-@param eventConnection (RBXScriptSignal | () -> number)? -- the event to cycle on. Default is RunService.Heartbeat.
-@return Meteor
-
-Initializes Meteor and begins rendering. Can only be called once.
-See [Meteor.Shutdown] to stop Meteor, or [Meteor.Disabled] to temporarily disable it.
-
-```lua
-local Meteor = require(script.Meteor).Init()
-```
-]=]
-function meteor.Init(parentinstance, eventconnection)
-assert(runservice:IsClient(), "[Meteor] can only be initialised from a LocalScript.")
-if internal._started then
+function Meteor.Init(ParentInstance, EventConnection)
+assert(RunService:IsClient(), "[Meteor] can only be initialised from a LocalScript.")
+if Internal.Started then
 error("[Meteor] Meteor.Init can only be called once.", 2)
 end
-internal._started = true
-internal._shutdown = false
+Internal.Started = true
+Internal.Shutdown = false
 
-if parentinstance == nil then
-parentinstance = internal._guiParent()
+if ParentInstance == nil then
+ParentInstance = Internal.GuiParent()
 end
-internal._generateRootInstance(parentinstance)
-internal._rootWidget.Instance = internal._layers.Free
-internal._selectedTab = internal._newState(nil)
+Internal.GenerateRootInstance(ParentInstance)
+Internal.RootWidget.Instance = Internal.Layers.Free
+Internal.SelectedTab = Internal.NewState(nil)
 
-table.insert(internal._connections, userinputservice.InputBegan:Connect(internal._onInputBegan))
-table.insert(internal._connections, userinputservice.InputEnded:Connect(internal._onInputEnded))
-table.insert(internal._connections, userinputservice.InputChanged:Connect(internal._onInputChanged))
+table.insert(Internal.Connections, UserInputService.InputBegan:Connect(Internal.OnInputBegan))
+table.insert(Internal.Connections, UserInputService.InputEnded:Connect(Internal.OnInputEnded))
+table.insert(Internal.Connections, UserInputService.InputChanged:Connect(Internal.OnInputChanged))
 
-for _, initialise in internal._systems do
-initialise()
+for v, Initialise in Internal.Systems do
+Initialise()
 end
 
-internal._updateVisibility()
+Internal.UpdateVisibility()
 
-if eventconnection == false then
+if EventConnection == false then
 
-elseif typeof(eventconnection) == "function" then
+elseif typeof(EventConnection) == "function" then
 task.spawn(function()
-while not internal._shutdown do
-internal._cycle(eventconnection())
+while not Internal.Shutdown do
+Internal.Cycle(EventConnection())
 end
 end)
 else
-local signal = eventconnection or runservice.Heartbeat
-table.insert(internal._connections, signal:Connect(function(dt)
-internal._cycle(dt or 0)
+local Signal = EventConnection or RunService.Heartbeat
+table.insert(Internal.Connections, Signal:Connect(function(Dt)
+Internal.Cycle(Dt or 0)
 end))
 end
 
-return meteor
+return Meteor
 end
 
+Internal.Systems = {}
 
-internal._systems = {}
-
---[=[
-@within Meteor
-@function Shutdown
-
-Shuts Meteor down. This can only be called once, and Meteor cannot be started once shut down.
-]=]
-function meteor.Shutdown()
-if internal._saveNow then
-pcall(internal._saveNow)
+function Meteor.Shutdown()
+if Internal.SaveNow then
+pcall(Internal.SaveNow)
 end
-internal._shutdown = true
-internal._started = false
-for _, connection in internal._connections do
-connection:Disconnect()
+Internal.Shutdown = true
+Internal.Started = false
+for v, Connection in Internal.Connections do
+Connection:Disconnect()
 end
-table.clear(internal._connections)
-for _, widget in internal._VDOM do
-if widget ~= internal._rootWidget then
-internal._DiscardWidget(widget)
+table.clear(Internal.Connections)
+for v, Widget in Internal.VDOM do
+if Widget ~= Internal.RootWidget then
+Internal.DiscardWidget(Widget)
 end
 end
-if internal._rootInstance then
-internal._rootInstance:Destroy()
+if Internal.RootInstance then
+Internal.RootInstance:Destroy()
 end
-internal._rootInstance = nil
+Internal.RootInstance = nil
 end
 
---[=[
-@within Meteor
-@method Connect
-@param callback () -> () -- the callback containg the Meteor code
-@return () -> () -- call to disconnect it
-
-Connects a function which will execute every Meteor cycle. [Meteor.Init] must be called before connecting.
-
-A cycle is determined by the `eventConnection` passed to [Meteor.Init] (default to [RunService.Heartbeat]).
-
-Multiple callbacks can be added to Meteor from many different scripts or modules.
-]=]
-function meteor:Connect(callback)
-if internal._started == false then
-warn("[Meteor] Meteor:Connect() was called before calling Meteor.Init(); always initialise Meteor first.")
+function Meteor:Connect(Callback)
+if Internal.Started == false then
+do end
 end
-local connectionindex = #internal._connectedFunctions + 1
-internal._connectedFunctions[connectionindex] = callback
+local ConnectionIndex = #Internal.ConnectedFunctions + 1
+Internal.ConnectedFunctions[ConnectionIndex] = Callback
 return function()
-internal._connectedFunctions[connectionindex] = nil
+Internal.ConnectedFunctions[ConnectionIndex] = nil
 end
 end
 
---[=[
-@within Meteor
-@function End
-
-Marks the end of any widgets which contain children. For example:
-```lua
--- Widgets placed here **will not** be inside the window
-Meteor.Window({"Window"})
--- Widgets placed here **will** be inside the window
-Meteor.End()
--- Widgets placed here **will not** be inside the window
-```
-
-:::caution Caution: Error
-Seeing the error `Callback has too few calls to Meteor.End()` or `Callback has too many calls to Meteor.End()`?
-Using the wrong amount of `Meteor.End()` calls in your code will lead to an error.
-:::
-]=]
-function meteor.End()
-local stack = internal._stack
-if #stack <= 1 then
+function Meteor.End()
+local Stack = Internal.Stack
+if #Stack <= 1 then
 error("[Meteor] Too many calls to Meteor.End().", 2)
 end
-local widget = stack[#stack]
-local widgetclass = internal._widgetClasses[widget.type]
-if widgetclass.OnEnd then
-widgetclass.OnEnd(widget)
+local Widget = Stack[#Stack]
+local WidgetClass = Internal.WidgetClasses[Widget.type]
+if WidgetClass.OnEnd then
+WidgetClass.OnEnd(Widget)
 end
-stack[#stack] = nil
-end
-
---[=[
-@within Meteor
-@function PushId
-@param id any
-
-Pushes an id onto the id stack for all future widgets. Use [Meteor.PopId] to pop it off the stack.
-Useful for widgets created inside loops or helper functions.
-]=]
-function meteor.PushId(id2)
-table.insert(internal._pushedIds, tostring(id2))
+Stack[#Stack] = nil
 end
 
---[=[
-@within Meteor
-@function PopId
-
-Removes the most recent pushed id from the id stack.
-]=]
-function meteor.PopId()
-table.remove(internal._pushedIds)
+function Meteor.PushId(Id)
+table.insert(Internal.PushedIds, tostring(Id))
 end
 
---[=[
-@within Meteor
-@function SetNextWidgetID
-@param id any
-
-Sets the id for the next widget.
-]=]
-function meteor.SetNextWidgetID(id2)
-internal._nextWidgetId = tostring(id2)
+function Meteor.PopId()
+table.remove(Internal.PushedIds)
 end
 
---[=[
-@within Meteor
-@function State<T>
-@param initialValue T
-@param configPath string? -- when given, the state is saved in profiles under this path
-@return State<T>
-
-Constructs a new [State] object. Subsequent ID calls will return the same object.
-]=]
-function meteor.State(initialvalue, configpath)
-local id2 = internal._getID(2)
-local state = internal._states[id2]
-if state == nil then
-state = internal._newState(initialvalue)
-internal._states[id2] = state
-end
-if configpath ~= nil then
-meteor.RegisterConfig(configpath, state)
-end
-return state
+function Meteor.SetNextWidgetID(Id)
+Internal.NextWidgetId = tostring(Id)
 end
 
---[=[
-@within Meteor
-@function WeakState<T>
-@param initialValue T
-@return State<T>
-
-Constructs a new State object, but binds its value every frame to `initialValue`.
-]=]
-function meteor.WeakState(initialvalue)
-local id2 = internal._getID(2)
-local state = internal._states[id2]
-if state then
-if initialvalue ~= state.value then
-state:set(initialvalue)
+function Meteor.State(InitialValue, ConfigPath)
+local Id = Internal.GetID(2)
+local State = Internal.States[Id]
+if State == nil then
+State = Internal.NewState(InitialValue)
+Internal.States[Id] = State
 end
-return state
+if ConfigPath ~= nil then
+Meteor.RegisterConfig(ConfigPath, State)
 end
-state = internal._newState(initialvalue)
-internal._states[id2] = state
-return state
+return State
 end
 
---[=[
-@within Meteor
-@function ComputedState<T, U>
-@param firstState State<T>
-@param onChangeCallback (firstValue: T) -> U
-@return State<U>
-
-Constructs a new State object which is updated whenever `firstState` changes.
-]=]
-function meteor.ComputedState(firststate, onchangecallback)
-local id2 = internal._getID(2)
-local state = internal._states[id2]
-if state then
-return state
+function Meteor.WeakState(InitialValue)
+local Id = Internal.GetID(2)
+local State = Internal.States[Id]
+if State then
+if InitialValue ~= State.value then
+State:set(InitialValue)
 end
-state = internal._newState(onchangecallback(firststate.value))
-internal._states[id2] = state
-firststate:onChange(function(newvalue2)
-state:set(onchangecallback(newvalue2))
+return State
+end
+State = Internal.NewState(InitialValue)
+Internal.States[Id] = State
+return State
+end
+
+function Meteor.ComputedState(FirstState, OnChangeCallback)
+local Id = Internal.GetID(2)
+local State = Internal.States[Id]
+if State then
+return State
+end
+State = Internal.NewState(OnChangeCallback(FirstState.value))
+Internal.States[Id] = State
+FirstState:OnChange(function(NewValue2)
+State:set(OnChangeCallback(NewValue2))
 end)
-return state
+return State
 end
 
-
-
-
-
-
-
-
-
-local function rowheight(config)
-config = config or internal._config
-return config.TextSize + config.Pad * 2
+local function RowHeight(Config)
+Config = Config or Internal.Config
+return Config.TextSize + Config.Pad * 2
 end
-internal._rowHeight = rowheight
+Internal.RowHeight = RowHeight
 
-local function nextz()
-internal._zCounter = (internal._zCounter or 10) + 1
-return internal._zCounter
+local function NextZ()
+Internal.ZCounter = (Internal.ZCounter or 10) + 1
+return Internal.ZCounter
 end
-internal._nextZ = nextz
+Internal.NextZ = NextZ
 
+function Internal.BuildButton(Parent, Text2, OnClick, Options2)
+Options2 = Options2 or {}
+local Config = Internal.Config
+local Height = Options2.height or RowHeight(Config)
+local Inline = Options2.inline == true or Options2.width ~= nil
 
-function internal._buildButton(parent, text, onclick, options)
-options = options or {}
-local config = internal._config
-local height = options.height or rowheight(config)
-local inline = options.inline == true or options.width ~= nil
-
-local button2 = widgets.button({
+local Button = Widgets.Button({
 Name = "Button",
-Size = if options.width then UDim2.fromOffset(options.width, height) elseif inline then UDim2.fromOffset(0, height) else UDim2.new(1, 0, 0, height),
-AutomaticSize = if inline and options.width == nil then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
-LayoutOrder = options.layoutOrder or 0,
-Parent = parent,
+Size = if Options2.width then UDim2.fromOffset(Options2.width, Height) elseif Inline then UDim2.fromOffset(0, Height) else UDim2.new(1, 0, 0, Height),
+AutomaticSize = if Inline and Options2.width == nil then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
+LayoutOrder = Options2.LayoutOrder or 0,
+Parent = Parent,
 })
-local background, stroke = widgets.box(button2)
-local padding = config.Pad + 2
-widgets.UIPadding(button2, padding, padding, 0, 0)
-local label2 = widgets.label({
+local Background2, Stroke = Widgets.Box(Button)
+local Padding = Config.Pad + 2
+Widgets.UIPadding(Button, Padding, Padding, 0, 0)
+local Label = Widgets.Label({
 Name = "Label",
-Size = if inline and options.width == nil then UDim2.fromScale(0, 1) else UDim2.fromScale(1, 1),
-AutomaticSize = if inline and options.width == nil then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
-Text = text,
+Size = if Inline and Options2.width == nil then UDim2.fromScale(0, 1) else UDim2.fromScale(1, 1),
+AutomaticSize = if Inline and Options2.width == nil then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
+Text = Text2,
 TextTruncate = Enum.TextTruncate.AtEnd,
 ZIndex = 1,
-Parent = button2,
+Parent = Button,
 })
 
-background.Position = UDim2.fromOffset(2 - padding, 2)
-background.Size = UDim2.new(1, padding * 2 - 4, 1, -4)
+Background2.Position = UDim2.fromOffset(2 - Padding, 2)
+Background2.Size = UDim2.new(1, Padding * 2 - 4, 1, -4)
 
-widgets.pressable(nil, button2, function(pressed, hovered)
-widgets.setBoxState(background, stroke, pressed, hovered)
+Widgets.Pressable(nil, Button, function(Pressed, Hovered)
+Widgets.SetBoxState(Background2, Stroke, Pressed, Hovered)
 end)
-if onclick then
-button2.MouseButton1Click:Connect(onclick)
+if OnClick then
+Button.MouseButton1Click:Connect(OnClick)
 end
-if options.tooltip then
-widgets.tooltip(nil, button2, function()
-return options.tooltip
+if Options2.tooltip then
+Widgets.Tooltip(nil, Button, function()
+return Options2.tooltip
 end)
 end
 return {
-Instance = button2,
-Label = label2,
-set = function(newtext)
-label2.Text = newtext
+Instance = Button,
+Label = Label,
+set = function(NewText)
+Label.Text = NewText
 end,
 }
 end
 
-
-function internal._buildPlusMinus(parent, kind, onclick, size)
-local config = internal._config
-size = size or rowheight(config)
-local button2 = widgets.button({ Name = kind, Size = UDim2.fromOffset(size, size), Parent = parent })
-local background, stroke = widgets.box(button2)
-local pad = config.Pad + 2
-local colorkey = if kind == "Plus" then "PlusColor" else "MinusColor"
-local horizontal = widgets.frame({
+function Internal.BuildPlusMinus(Parent, Kind, OnClick, Size)
+local Config = Internal.Config
+Size = Size or RowHeight(Config)
+local Button = Widgets.Button({ Name = Kind, Size = UDim2.fromOffset(Size, Size), Parent = Parent })
+local Background2, Stroke = Widgets.Box(Button)
+local Pad = Config.Pad + 2
+local ColorKey = if Kind == "Plus" then "PlusColor" else "MinusColor"
+local Horizontal = Widgets.Frame({
 AnchorPoint = Vector2.new(0.5, 0.5),
 Position = UDim2.fromScale(0.5, 0.5),
-Size = UDim2.new(1, -pad * 2, 0, 3),
+Size = UDim2.new(1, -Pad * 2, 0, 3),
 BackgroundTransparency = 0,
 ZIndex = 1,
-Parent = button2,
+Parent = Button,
 })
-internal._theme(horizontal, { BackgroundColor3 = colorkey })
-if kind == "Plus" then
-local vertical = horizontal:Clone()
-vertical.Size = UDim2.new(0, 3, 1, -pad * 2)
-vertical.Parent = button2
-internal._theme(vertical, { BackgroundColor3 = colorkey })
+Internal.Theme(Horizontal, { BackgroundColor3 = ColorKey })
+if Kind == "Plus" then
+local Vertical = Horizontal:Clone()
+Vertical.Size = UDim2.new(0, 3, 1, -Pad * 2)
+Vertical.Parent = Button
+Internal.Theme(Vertical, { BackgroundColor3 = ColorKey })
 end
-widgets.pressable(nil, button2, function(pressed, hovered)
-widgets.setBoxState(background, stroke, pressed, hovered)
+Widgets.Pressable(nil, Button, function(Pressed, Hovered)
+Widgets.SetBoxState(Background2, Stroke, Pressed, Hovered)
 end)
-if onclick then
-button2.MouseButton1Click:Connect(onclick)
+if OnClick then
+Button.MouseButton1Click:Connect(OnClick)
 end
-return button2
+return Button
 end
 
-
-function internal._buildCheckbox(parent, ontoggle, size)
-local config = internal._config
-size = size or rowheight(config)
-local box2 = widgets.button({ Name = "Checkbox", Size = UDim2.fromOffset(size, size), Parent = parent })
-local background, stroke = widgets.box(box2)
-local check = widgets.frame({
+function Internal.BuildCheckbox(Parent, OnToggle, Size)
+local Config = Internal.Config
+Size = Size or RowHeight(Config)
+local Box = Widgets.Button({ Name = "Checkbox", Size = UDim2.fromOffset(Size, Size), Parent = Parent })
+local Background2, Stroke = Widgets.Box(Box)
+local Check = Widgets.Frame({
 Name = "Check",
 AnchorPoint = Vector2.new(0.5, 0.5),
 Position = UDim2.fromScale(0.5, 0.5),
 Size = UDim2.fromOffset(0, 0),
 BackgroundTransparency = 0,
 ZIndex = 1,
-Parent = box2,
+Parent = Box,
 })
-internal._theme(check, { BackgroundColor3 = "CheckboxColor" })
-widgets.pressable(nil, box2, function(pressed, hovered)
-widgets.setBoxState(background, stroke, pressed, hovered)
+Internal.Theme(Check, { BackgroundColor3 = "CheckboxColor" })
+Widgets.Pressable(nil, Box, function(Pressed, Hovered)
+Widgets.SetBoxState(Background2, Stroke, Pressed, Hovered)
 end)
-if ontoggle then
-box2.MouseButton1Click:Connect(ontoggle)
+if OnToggle then
+Box.MouseButton1Click:Connect(OnToggle)
 end
-local checksize = (size - 2) / 1.75
-local current = nil
+local CheckSize = (Size - 2) / 1.75
+local Current = nil
 return {
-Instance = box2,
-update = function(checked)
-if checked == current then
+Instance = Box,
+update = function(Checked)
+if Checked == Current then
 return
 end
-local target = if checked then UDim2.fromOffset(checksize, checksize) else UDim2.fromOffset(0, 0)
-if current == nil then
-check.Size = target
+local Target = if Checked then UDim2.fromOffset(CheckSize, CheckSize) else UDim2.fromOffset(0, 0)
+if Current == nil then
+Check.Size = Target
 else
-widgets.tween(check, 1 / 14, { Size = target }, Enum.EasingStyle.Linear)
+Widgets.Tween(Check, 1 / 14, { Size = Target }, Enum.EasingStyle.Linear)
 end
-current = checked
+Current = Checked
 end,
 }
 end
 
-
-function internal._buildTextBox(parent, options)
-options = options or {}
-local config = internal._config
-local height = options.height or rowheight(config)
-local holder = widgets.frame({
+function Internal.BuildTextBox(Parent, Options2)
+Options2 = Options2 or {}
+local Config = Internal.Config
+local Height = Options2.height or RowHeight(Config)
+local Holder = Widgets.Frame({
 Name = "TextBox",
-Size = options.size or UDim2.new(1, 0, 0, height),
-LayoutOrder = options.layoutOrder or 0,
-Parent = parent,
+Size = Options2.size or UDim2.new(1, 0, 0, Height),
+LayoutOrder = Options2.LayoutOrder or 0,
+Parent = Parent,
 })
-local background = widgets.box(holder)
-local textbox = widgets.new("TextBox", {
+local Background2 = Widgets.Box(Holder)
+local TextBox = Widgets.New("TextBox", {
 Name = "Input",
-Position = UDim2.fromOffset(config.Pad + 2, 0),
-Size = UDim2.new(1, -(config.Pad + 2) * 2, 1, 0),
+Position = UDim2.fromOffset(Config.Pad + 2, 0),
+Size = UDim2.new(1, -(Config.Pad + 2) * 2, 1, 0),
 BackgroundTransparency = 1,
 ClearTextOnFocus = false,
-Text = options.text or "",
-PlaceholderText = options.placeholder or "",
+Text = Options2.text or "",
+PlaceholderText = Options2.placeholder or "",
 TextXAlignment = Enum.TextXAlignment.Left,
 ClipsDescendants = true,
-MultiLine = options.multiLine == true,
-TextWrapped = options.multiLine == true,
-TextEditable = options.editable ~= false,
+MultiLine = Options2.MultiLine == true,
+TextWrapped = Options2.MultiLine == true,
+TextEditable = Options2.editable ~= false,
 ZIndex = 1,
-Parent = holder,
+Parent = Holder,
 })
-if options.multiLine then
-textbox.TextYAlignment = Enum.TextYAlignment.Top
-textbox.Position = UDim2.fromOffset(config.Pad + 2, config.Pad + 2)
-textbox.Size = UDim2.new(1, -(config.Pad + 2) * 2, 1, -(config.Pad + 2) * 2)
+if Options2.MultiLine then
+TextBox.TextYAlignment = Enum.TextYAlignment.Top
+TextBox.Position = UDim2.fromOffset(Config.Pad + 2, Config.Pad + 2)
+TextBox.Size = UDim2.new(1, -(Config.Pad + 2) * 2, 1, -(Config.Pad + 2) * 2)
 end
-internal._theme(textbox, { Font = "TextFont", TextSize = "TextSize", TextColor3 = "TextColor", PlaceholderColor3 = "TextSecondaryColor" })
-textbox.Focused:Connect(function()
-background.BackgroundColor3 = internal._rootConfig.BackgroundHoveredColor
+Internal.Theme(TextBox, { Font = "TextFont", TextSize = "TextSize", TextColor3 = "TextColor", PlaceholderColor3 = "TextSecondaryColor" })
+TextBox.Focused:Connect(function()
+Background2.BackgroundColor3 = Internal.RootConfig.BackgroundHoveredColor
 end)
-textbox.FocusLost:Connect(function(enterpressed)
-background.BackgroundColor3 = internal._rootConfig.BackgroundColor
-if options.onSubmit then
-options.onSubmit(textbox.Text, enterpressed)
+TextBox.FocusLost:Connect(function(EnterPressed)
+Background2.BackgroundColor3 = Internal.RootConfig.BackgroundColor
+if Options2.OnSubmit then
+Options2.OnSubmit(TextBox.Text, EnterPressed)
 end
 end)
-if options.onChanged then
-textbox:GetPropertyChangedSignal("Text"):Connect(function()
-options.onChanged(textbox.Text)
+if Options2.OnChanged then
+TextBox:GetPropertyChangedSignal("Text"):Connect(function()
+Options2.OnChanged(TextBox.Text)
 end)
 end
-return { Instance = holder, TextBox = textbox }
+return { Instance = Holder, TextBox = TextBox }
 end
 
-
-function internal._buildSlider(parent, options)
-local config = internal._config
-local height = options.height or rowheight(config)
-local handlesize = config.TextSize
-local track = widgets.button({
+function Internal.BuildSlider(Parent, Options2)
+local Config = Internal.Config
+local Height = Options2.height or RowHeight(Config)
+local HandleSize = Config.TextSize
+local Track = Widgets.Button({
 Name = "Slider",
-Size = options.size or UDim2.new(1, 0, 0, height),
-Position = options.position or UDim2.new(),
-Parent = parent,
+Size = Options2.size or UDim2.new(1, 0, 0, Height),
+Position = Options2.position or UDim2.new(),
+Parent = Parent,
 })
-local bar2 = widgets.frame({
+local Bar = Widgets.Frame({
 Name = "Bar",
 AnchorPoint = Vector2.new(0, 0.5),
-Position = UDim2.new(0, handlesize / 2, 0.5, 0),
-Size = UDim2.new(1, -handlesize, 0, 3),
-Parent = track,
+Position = UDim2.new(0, HandleSize / 2, 0.5, 0),
+Size = UDim2.new(1, -HandleSize, 0, 3),
+Parent = Track,
 })
-local left2 = widgets.frame({ Name = "Left", Size = UDim2.fromScale(0, 1), BackgroundTransparency = 0, Parent = bar2 })
-internal._theme(left2, { BackgroundColor3 = "SliderLeftColor" })
-local right2 = widgets.frame({ Name = "Right", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, Parent = bar2 })
-internal._theme(right2, { BackgroundColor3 = "SliderRightColor" })
-local handle2 = widgets.frame({
+local Left = Widgets.Frame({ Name = "Left", Size = UDim2.fromScale(0, 1), BackgroundTransparency = 0, Parent = Bar })
+Internal.Theme(Left, { BackgroundColor3 = "SliderLeftColor" })
+local Right = Widgets.Frame({ Name = "Right", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, Parent = Bar })
+Internal.Theme(Right, { BackgroundColor3 = "SliderRightColor" })
+local Handle = Widgets.Frame({
 Name = "Handle",
 AnchorPoint = Vector2.new(0, 0.5),
-Size = UDim2.fromOffset(handlesize, handlesize),
+Size = UDim2.fromOffset(HandleSize, HandleSize),
 BackgroundTransparency = 0,
 ZIndex = 2,
-Parent = track,
+Parent = Track,
 })
-internal._theme(handle2, { BackgroundColor3 = "SliderHandleColor" })
-widgets.new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = handle2 })
+Internal.Theme(Handle, { BackgroundColor3 = "SliderHandleColor" })
+Widgets.New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Handle })
 
-local hovered, dragging = false, false
-local function painthandle()
-local c = internal._rootConfig
-handle2.BackgroundColor3 = if dragging then c.SliderHandlePressedColor elseif hovered then c.SliderHandleHoveredColor else c.SliderHandleColor
+local Hovered, Dragging = false, false
+local function PaintHandle()
+local C = Internal.RootConfig
+Handle.BackgroundColor3 = if Dragging then C.SliderHandlePressedColor elseif Hovered then C.SliderHandleHoveredColor else C.SliderHandleColor
 end
-track.MouseEnter:Connect(function()
-hovered = true
-painthandle()
+Track.MouseEnter:Connect(function()
+Hovered = true
+PaintHandle()
 end)
-track.MouseLeave:Connect(function()
-hovered = false
-painthandle()
+Track.MouseLeave:Connect(function()
+Hovered = false
+PaintHandle()
 end)
 
-local function setfraction(fraction)
-fraction = math.clamp(fraction, 0, 1)
-left2.Size = UDim2.fromScale(fraction, 1)
-right2.Position = UDim2.fromScale(fraction, 0)
-right2.Size = UDim2.fromScale(1 - fraction, 1)
-handle2.Position = UDim2.new(fraction, -handlesize * fraction, 0.5, 0)
+local function SetFraction(Fraction)
+Fraction = math.clamp(Fraction, 0, 1)
+Left.Size = UDim2.fromScale(Fraction, 1)
+Right.Position = UDim2.fromScale(Fraction, 0)
+Right.Size = UDim2.fromScale(1 - Fraction, 1)
+Handle.Position = UDim2.new(Fraction, -HandleSize * Fraction, 0.5, 0)
 end
 
-local function fractionat(pointer)
-local scale = widgets.scale()
-local start = track.AbsolutePosition.X + handlesize * scale / 2
-local width = track.AbsoluteSize.X - handlesize * scale
-if width <= 0 then
+local function FractionAt(Pointer)
+local Scale = Widgets.Scale()
+local Start = Track.AbsolutePosition.X + HandleSize * Scale / 2
+local Width = Track.AbsoluteSize.X - HandleSize * Scale
+if Width <= 0 then
 return 0
 end
-return math.clamp((pointer.X - start) / width, 0, 1)
+return math.clamp((Pointer.X - Start) / Width, 0, 1)
 end
 
-track.InputBegan:Connect(function(input)
-if not widgets.isClick(input) then
+Track.InputBegan:Connect(function(Input)
+if not Widgets.IsClick(Input) then
 return
 end
-dragging = true
-painthandle()
-options.onFraction(fractionat(widgets.pointer(input)), false)
-widgets.beginDrag(input, function(_delta, position)
-options.onFraction(fractionat(position), false)
+Dragging = true
+PaintHandle()
+Options2.OnFraction(FractionAt(Widgets.Pointer(Input)), false)
+Widgets.BeginDrag(Input, function(Delta, Position)
+Options2.OnFraction(FractionAt(Position), false)
 end, function()
-dragging = false
-painthandle()
-options.onFraction(nil, true)
+Dragging = false
+PaintHandle()
+Options2.OnFraction(nil, true)
 end)
 end)
 
-return { Instance = track, setFraction = setfraction }
+return { Instance = Track, SetFraction = SetFraction }
 end
 
+function Internal.BuildSliderEdit(Parent, Options2)
+local Config = Internal.Config
+local Height = RowHeight(Config)
+local Holder = Widgets.Frame({ Name = "SliderEdit", Size = Options2.size or UDim2.new(1, 0, 0, Height), LayoutOrder = Options2.LayoutOrder or 0, Parent = Parent })
+local EditWidth = Options2.EditWidth or 64
 
-function internal._buildSliderEdit(parent, options)
-local config = internal._config
-local height = rowheight(config)
-local holder = widgets.frame({ Name = "SliderEdit", Size = options.size or UDim2.new(1, 0, 0, height), LayoutOrder = options.layoutOrder or 0, Parent = parent })
-local editwidth = options.editWidth or 64
-
-local current = options.value or 0
-local function format(value)
-return widgets.formatNumber(value, options.decimals)
+local Current = Options2.value or 0
+local function Format(Value3)
+return Widgets.FormatNumber(Value3, Options2.decimals)
 end
 
-local function round(value)
-local increment = options.increment
-if increment and increment > 0 then
-value = math.round(value / increment) * increment
+local function Round(Value3)
+local Increment = Options2.increment
+if Increment and Increment > 0 then
+Value3 = math.round(Value3 / Increment) * Increment
 end
-local decimals = options.decimals or 0
-local power = 10 ^ decimals
-return math.round(value * power) / power
+local Decimals = Options2.decimals or 0
+local Power = 10 ^ Decimals
+return math.round(Value3 * Power) / Power
 end
 
-local edit = internal._buildTextBox(holder, {
-size = UDim2.new(0, editwidth, 1, 0),
-text = format(current),
-onSubmit = function(text)
-local number = tonumber(text)
-if number then
-number = math.clamp(round(number), options.min or -math.huge, options.max or math.huge)
-options.onChange(number)
+local Edit = Internal.BuildTextBox(Holder, {
+size = UDim2.new(0, EditWidth, 1, 0),
+text = Format(Current),
+OnSubmit = function(Text2)
+local Number = tonumber(Text2)
+if Number then
+Number = math.clamp(Round(Number), Options2.min or -math.huge, Options2.max or math.huge)
+Options2.OnChange(Number)
 end
 end,
 })
-edit.TextBox.TextXAlignment = Enum.TextXAlignment.Center
+Edit.TextBox.TextXAlignment = Enum.TextXAlignment.Center
 
-local slider
-if options.noSlider ~= true then
-slider = internal._buildSlider(holder, {
-position = UDim2.fromOffset(editwidth + 4, 0),
-size = UDim2.new(1, -(editwidth + 4), 1, 0),
-onFraction = function(fraction, released)
-if fraction == nil then
-if released and options.onRelease then
-options.onRelease(current)
+local Slider
+if Options2.NoSlider ~= true then
+Slider = Internal.BuildSlider(Holder, {
+position = UDim2.fromOffset(EditWidth + 4, 0),
+size = UDim2.new(1, -(EditWidth + 4), 1, 0),
+OnFraction = function(Fraction, Released)
+if Fraction == nil then
+if Released and Options2.OnRelease then
+Options2.OnRelease(Current)
 end
 return
 end
-local slidermin = options.sliderMin or options.min or 0
-local slidermax = options.sliderMax or options.max or 10
-local value = round(slidermin + fraction * (slidermax - slidermin))
-value = math.clamp(value, options.min or -math.huge, options.max or math.huge)
-if value ~= current then
-options.onChange(value)
+local SliderMin = Options2.SliderMin or Options2.min or 0
+local SliderMax = Options2.SliderMax or Options2.max or 10
+local Value3 = Round(SliderMin + Fraction * (SliderMax - SliderMin))
+Value3 = math.clamp(Value3, Options2.min or -math.huge, Options2.max or math.huge)
+if Value3 ~= Current then
+Options2.OnChange(Value3)
 end
 end,
 })
 else
-edit.Instance.Size = UDim2.fromScale(1, 1)
+Edit.Instance.Size = UDim2.fromScale(1, 1)
 end
 
 return {
-Instance = holder,
-TextBox = edit.TextBox,
-update = function(value)
-current = value
-if not edit.TextBox:IsFocused() then
-edit.TextBox.Text = format(value)
+Instance = Holder,
+TextBox = Edit.TextBox,
+update = function(Value3)
+Current = Value3
+if not Edit.TextBox:IsFocused() then
+Edit.TextBox.Text = Format(Value3)
 end
-if slider then
-local slidermin = options.sliderMin or options.min or 0
-local slidermax = options.sliderMax or options.max or 10
-local fraction = if slidermax == slidermin then 0 else (value - slidermin) / (slidermax - slidermin)
-slider.setFraction(fraction)
+if Slider then
+local SliderMin = Options2.SliderMin or Options2.min or 0
+local SliderMax = Options2.SliderMax or Options2.max or 10
+local Fraction = if SliderMax == SliderMin then 0 else (Value3 - SliderMin) / (SliderMax - SliderMin)
+Slider.SetFraction(Fraction)
 end
 end,
 }
 end
 
+function Internal.BuildSeparator(Parent, Text2, LayoutOrder)
+local Config = Internal.Config
+local Height = if Text2 then Config.TextSize + 2 else 6
+local Separator = Widgets.Frame({ Name = "Separator", Size = UDim2.new(1, 0, 0, Height), LayoutOrder = LayoutOrder or 0, Parent = Parent })
 
-function internal._buildSeparator(parent, text, layoutorder)
-local config = internal._config
-local height = if text then config.TextSize + 2 else 6
-local separator2 = widgets.frame({ Name = "Separator", Size = UDim2.new(1, 0, 0, height), LayoutOrder = layoutorder or 0, Parent = parent })
-
-local function line(name, fromedge)
-local line2 = widgets.frame({
-Name = name,
-AnchorPoint = Vector2.new(if fromedge == "Left" then 0 else 1, 0.5),
-Position = UDim2.fromScale(if fromedge == "Left" then 0 else 1, 0.5),
+local function Line2(Name, FromEdge)
+local Line = Widgets.Frame({
+Name = Name,
+AnchorPoint = Vector2.new(if FromEdge == "Left" then 0 else 1, 0.5),
+Position = UDim2.fromScale(if FromEdge == "Left" then 0 else 1, 0.5),
 Size = UDim2.new(0.5, 0, 0, 1),
 BackgroundTransparency = 0,
-Parent = separator2,
+Parent = Separator,
 })
-internal._theme(line2, { BackgroundColor3 = "SeparatorCenterColor" })
-local edges = internal._rootConfig.SeparatorEdgesTransparency
-widgets.new("UIGradient", {
-Transparency = if fromedge == "Left" then NumberSequence.new(edges, 0) else NumberSequence.new(0, edges),
-Parent = line2,
+Internal.Theme(Line, { BackgroundColor3 = "SeparatorCenterColor" })
+local Edges = Internal.RootConfig.SeparatorEdgesTransparency
+Widgets.New("UIGradient", {
+Transparency = if FromEdge == "Left" then NumberSequence.new(Edges, 0) else NumberSequence.new(0, Edges),
+Parent = Line,
 })
-return line2
+return Line
 end
-local leftline = line("Left", "Left")
-local rightline = line("Right", "Right")
+local LeftLine = Line2("Left", "Left")
+local RightLine = Line2("Right", "Right")
 
-local label2 = widgets.label({
+local Label = Widgets.Label({
 Name = "Text",
 AnchorPoint = Vector2.new(0.5, 0),
 Position = UDim2.fromScale(0.5, 0),
 Size = UDim2.fromScale(0, 1),
 AutomaticSize = Enum.AutomaticSize.X,
-Text = text or "",
-Visible = text ~= nil,
-Parent = separator2,
+Text = Text2 or "",
+Visible = Text2 ~= nil,
+Parent = Separator,
 })
-internal._theme(label2, { TextColor3 = "SeparatorTextColor" })
+Internal.Theme(Label, { TextColor3 = "SeparatorTextColor" })
 
-local function set(newtext)
-label2.Text = newtext or ""
-label2.Visible = newtext ~= nil and newtext ~= ""
-separator2.Size = UDim2.new(1, 0, 0, if label2.Visible then config.TextSize + 2 else 6)
-local half = if label2.Visible then widgets.textWidth(newtext) / 2 + 4 else 0
-leftline.Size = UDim2.new(0.5, -half, 0, 1)
-rightline.Size = UDim2.new(0.5, -half, 0, 1)
+local function Set(NewText)
+Label.Text = NewText or ""
+Label.Visible = NewText ~= nil and NewText ~= ""
+Separator.Size = UDim2.new(1, 0, 0, if Label.Visible then Config.TextSize + 2 else 6)
+local Half = if Label.Visible then Widgets.TextWidth(NewText) / 2 + 4 else 0
+LeftLine.Size = UDim2.new(0.5, -Half, 0, 1)
+RightLine.Size = UDim2.new(0.5, -Half, 0, 1)
 end
-set(text)
-return { Instance = separator2, set = set }
+Set(Text2)
+return { Instance = Separator, set = Set }
 end
 
-
-function internal._buildSection(parent, title, expanded, ontoggle, layoutorder)
-local config = internal._config
-local section2 = widgets.frame({
+function Internal.BuildSection(Parent, Title2, Expanded, OnToggle, LayoutOrder)
+local Config = Internal.Config
+local Section = Widgets.Frame({
 Name = "Section",
 Size = UDim2.new(1, 0, 0, 0),
 AutomaticSize = Enum.AutomaticSize.Y,
-LayoutOrder = layoutorder or 0,
-Parent = parent,
+LayoutOrder = LayoutOrder or 0,
+Parent = Parent,
 })
-widgets.UIListLayout(section2, Enum.FillDirection.Vertical, config.Spacing)
+Widgets.UIListLayout(Section, Enum.FillDirection.Vertical, Config.Spacing)
 
-local headerheight = config.TextSize + 4
-local header = widgets.button({ Name = "Header", Size = UDim2.new(1, 0, 0, headerheight), LayoutOrder = 1, Parent = section2 })
-local separatorholder = widgets.frame({ Size = UDim2.new(1, -headerheight, 1, 0), Parent = header })
-local separator = internal._buildSeparator(separatorholder, title)
-separator.Instance.AnchorPoint = Vector2.new(0, 0.5)
-separator.Instance.Position = UDim2.fromScale(0, 0.5)
-local triangle = widgets.label({
+local HeaderHeight = Config.TextSize + 4
+local Header = Widgets.Button({ Name = "Header", Size = UDim2.new(1, 0, 0, HeaderHeight), LayoutOrder = 1, Parent = Section })
+local SeparatorHolder = Widgets.Frame({ Size = UDim2.new(1, -HeaderHeight, 1, 0), Parent = Header })
+local Separator2 = Internal.BuildSeparator(SeparatorHolder, Title2)
+Separator2.Instance.AnchorPoint = Vector2.new(0, 0.5)
+Separator2.Instance.Position = UDim2.fromScale(0, 0.5)
+local Triangle = Widgets.Label({
 Name = "Triangle",
 AnchorPoint = Vector2.new(1, 0),
 Position = UDim2.fromScale(1, 0),
-Size = UDim2.new(0, headerheight, 1, 0),
+Size = UDim2.new(0, HeaderHeight, 1, 0),
 Text = ">",
-Parent = header,
+Parent = Header,
 })
-triangle.Font = Enum.Font.GothamBold
-triangle.TextSize = config.TextSize - 4
-internal._themed[triangle].Font = nil
-internal._themed[triangle].TextSize = nil
+Triangle.Font = Enum.Font.GothamBold
+Triangle.TextSize = Config.TextSize - 4
+Internal.Themed[Triangle].Font = nil
+Internal.Themed[Triangle].TextSize = nil
 
-local content = widgets.frame({
+local Content = Widgets.Frame({
 Name = "Content",
 Size = UDim2.new(1, 0, 0, 0),
 AutomaticSize = Enum.AutomaticSize.Y,
 LayoutOrder = 2,
-Parent = section2,
+Parent = Section,
 })
-widgets.UIListLayout(content, Enum.FillDirection.Vertical, config.Spacing)
+Widgets.UIListLayout(Content, Enum.FillDirection.Vertical, Config.Spacing)
 
-local function setexpanded(value, animate)
-content.Visible = value
+local function SetExpanded(Value3, Animate)
+Content.Visible = Value3
 
-local rotation = if value then 90 else 0
-if animate then
-widgets.tween(triangle, 1 / 14, { Rotation = rotation }, Enum.EasingStyle.Linear)
+local Rotation = if Value3 then 90 else 0
+if Animate then
+Widgets.Tween(Triangle, 1 / 14, { Rotation = Rotation }, Enum.EasingStyle.Linear)
 else
-triangle.Rotation = rotation
+Triangle.Rotation = Rotation
 end
 end
-setexpanded(expanded, false)
-header.MouseButton1Click:Connect(function()
-ontoggle()
+SetExpanded(Expanded, false)
+Header.MouseButton1Click:Connect(function()
+OnToggle()
 end)
 
-return { Instance = section2, Content = content, setExpanded = setexpanded, setTitle = separator.set }
+return { Instance = Section, Content = Content, SetExpanded = SetExpanded, SetTitle = Separator2.set }
 end
 
-
-function internal._buildQuad(parent, size)
-local quad = widgets.frame({
+function Internal.BuildQuad(Parent, Size)
+local Quad = Widgets.Frame({
 Name = "Quad",
-Size = UDim2.fromOffset(size, size),
+Size = UDim2.fromOffset(Size, Size),
 BackgroundTransparency = 0,
-Parent = parent,
+Parent = Parent,
 })
-local stroke = widgets.new("UIStroke", { Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = quad })
-internal._theme(stroke, { Color = "OutlineColor" })
-return quad
+local Stroke = Widgets.New("UIStroke", { Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = Quad })
+Internal.Theme(Stroke, { Color = "OutlineColor" })
+return Quad
 end
 
+function Internal.SettingRow(Widget, Options2)
+Options2 = Options2 or {}
+local Config = Widget.Config
+local Height = RowHeight(Config)
+local Inline = Widget.ParentWidget and Widget.ParentWidget.type == "SameLine"
 
-function internal._settingRow(widget, options)
-options = options or {}
-local config = widget.Config
-local height = rowheight(config)
-local inline = widget.parentWidget and widget.parentWidget.type == "SameLine"
-
-local row2 = widgets.frame({
-Name = widget.type,
-Size = if inline then UDim2.fromOffset(0, height) else UDim2.new(1, 0, 0, height),
-AutomaticSize = if inline then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
+local Row = Widgets.Frame({
+Name = Widget.type,
+Size = if Inline then UDim2.fromOffset(0, Height) else UDim2.new(1, 0, 0, Height),
+AutomaticSize = if Inline then Enum.AutomaticSize.X else Enum.AutomaticSize.None,
 })
-local label2 = widgets.label({
+local Label = Widgets.Label({
 Name = "Label",
 Size = UDim2.new(0, 0, 1, 0),
 TextXAlignment = Enum.TextXAlignment.Left,
 TextTruncate = Enum.TextTruncate.AtEnd,
-Parent = row2,
+Parent = Row,
 })
-widgets.tooltip(widget, label2, function()
-return widget.arguments.Tooltip
+Widgets.Tooltip(Widget, Label, function()
+return Widget.arguments.Tooltip
 end)
-local content = widgets.frame({ Name = "Content", Size = UDim2.new(1, 0, 1, 0), Parent = row2 })
+local Content = Widgets.Frame({ Name = "Content", Size = UDim2.new(1, 0, 1, 0), Parent = Row })
 
-local reset2
-local resetwidth = 0
-if options.reset ~= false then
-resetwidth = if inline then height + 4 else 46
-reset2 = widgets.button({
+local Reset
+local ResetWidth = 0
+if Options2.reset ~= false then
+ResetWidth = if Inline then Height + 4 else 46
+Reset = Widgets.Button({
 Name = "Reset",
 AnchorPoint = Vector2.new(1, 0),
 Position = UDim2.fromScale(1, 0),
-Size = UDim2.fromOffset(resetwidth, height),
-Parent = row2,
+Size = UDim2.fromOffset(ResetWidth, Height),
+Parent = Row,
 })
-local background, stroke = widgets.box(reset2)
-local icon = widgets.label({ Size = UDim2.fromScale(1, 1), Text = if inline then "R" else "Reset", ZIndex = 1, Parent = reset2 })
-icon.TextSize = config.TextSize - 3
-internal._themed[icon].TextSize = nil
-icon.Font = Enum.Font.GothamBold
-internal._themed[icon].Font = nil
-widgets.pressable(widget, reset2, function(pressed, hovered)
-widgets.setBoxState(background, stroke, pressed, hovered)
+local Background2, Stroke = Widgets.Box(Reset)
+local Icon2 = Widgets.Label({ Size = UDim2.fromScale(1, 1), Text = if Inline then "R" else "Reset", ZIndex = 1, Parent = Reset })
+Icon2.TextSize = Config.TextSize - 3
+Internal.Themed[Icon2].TextSize = nil
+Icon2.Font = Enum.Font.GothamBold
+Internal.Themed[Icon2].Font = nil
+Widgets.Pressable(Widget, Reset, function(Pressed, Hovered)
+Widgets.SetBoxState(Background2, Stroke, Pressed, Hovered)
 end)
-widgets.tooltip(widget, reset2, function()
+Widgets.Tooltip(Widget, Reset, function()
 return "Reset"
 end)
-widgets.connect(widget, reset2.MouseButton1Click, function()
-if options.onReset then
-options.onReset()
+Widgets.Connect(Widget, Reset.MouseButton1Click, function()
+if Options2.OnReset then
+Options2.OnReset()
 else
-for _, state in widget.state do
-state:reset()
+for v, State in Widget.state do
+State:reset()
 end
 end
 end)
 end
 
-if inline then
-widgets.UIListLayout(row2, Enum.FillDirection.Horizontal, 4).VerticalAlignment = Enum.VerticalAlignment.Center
-label2.AutomaticSize = Enum.AutomaticSize.X
-if options.fill then
+if Inline then
+Widgets.UIListLayout(Row, Enum.FillDirection.Horizontal, 4).VerticalAlignment = Enum.VerticalAlignment.Center
+Label.AutomaticSize = Enum.AutomaticSize.X
+if Options2.fill then
 
-
-content.Size = UDim2.new(1, 0, 1, 0)
+Content.Size = UDim2.new(1, 0, 1, 0)
 else
-content.Size = UDim2.new(0, options.inlineWidth or height, 1, 0)
+Content.Size = UDim2.new(0, Options2.InlineWidth or Height, 1, 0)
 end
-content.LayoutOrder = 2
-if reset2 then
-reset2.LayoutOrder = 3
-end
-end
-
-local row = { Instance = row2, Label = label2, Content = content, Reset = reset2, inline = inline }
-
-function row.setLabel(text)
-label2.Text = text or ""
-label2.Visible = text ~= nil and text ~= ""
-widget._labelWidth = if label2.Visible then widgets.textWidth(text) + 10 else 0
-if not inline then
-internal._dirtyTables[widget.parentWidget] = true
+Content.LayoutOrder = 2
+if Reset then
+Reset.LayoutOrder = 3
 end
 end
 
-function row.setLabelWidth(width)
-if inline then
+local Row2 = { Instance = Row, Label = Label, Content = Content, Reset = Reset, inline = Inline }
+
+function Row2.SetLabel(Text2)
+Label.Text = Text2 or ""
+Label.Visible = Text2 ~= nil and Text2 ~= ""
+Widget._labelWidth = if Label.Visible then Widgets.TextWidth(Text2) + 10 else 0
+if not Inline then
+Internal.DirtyTables[Widget.ParentWidget] = true
+end
+end
+
+function Row2.SetLabelWidth(Width)
+if Inline then
 return
 end
-label2.Size = UDim2.new(0, width, 1, 0)
-content.Position = UDim2.fromOffset(width, 0)
-content.Size = UDim2.new(1, -(width + resetwidth), 1, 0)
+Label.Size = UDim2.new(0, Width, 1, 0)
+Content.Position = UDim2.fromOffset(Width, 0)
+Content.Size = UDim2.new(1, -(Width + ResetWidth), 1, 0)
 end
 
-
-local parentwidget = widget.parentWidget
-parentwidget._labelRows = parentwidget._labelRows or {}
-parentwidget._labelRows[widget.ID] = widget
-widget._row = row
-row.setLabelWidth(0)
-return row
+local ParentWidget = Widget.ParentWidget
+ParentWidget._labelRows = ParentWidget._labelRows or {}
+ParentWidget._labelRows[Widget.ID] = Widget
+Widget._row = Row2
+Row2.SetLabelWidth(0)
+return Row2
 end
 
-table.insert(internal._postCycleCallbacks, function()
-if next(internal._dirtyTables) == nil then
+table.insert(Internal.PostCycleCallbacks, function()
+if next(Internal.DirtyTables) == nil then
 return
 end
-for parentwidget in internal._dirtyTables do
-local rows = parentwidget._labelRows
-if rows then
-local width = 0
-for id2, child in rows do
-if child.lastCycleTick == -1 then
-rows[id2] = nil
+for ParentWidget in Internal.DirtyTables do
+local Rows = ParentWidget._labelRows
+if Rows then
+local Width = 0
+for Id, Child in Rows do
+if Child.LastCycleTick == -1 then
+Rows[Id] = nil
 else
-width = math.max(width, child._labelWidth or 0)
+Width = math.max(Width, Child._labelWidth or 0)
 end
 end
-for _, child in rows do
-child._row.setLabelWidth(width)
+for v, Child in Rows do
+Child._row.SetLabelWidth(Width)
 end
 end
 end
-table.clear(internal._dirtyTables)
+table.clear(Internal.DirtyTables)
 end)
 
-function internal._discardRow(widget)
-local parentwidget = widget.parentWidget
-if parentwidget and parentwidget._labelRows then
-parentwidget._labelRows[widget.ID] = nil
-internal._dirtyTables[parentwidget] = true
+function Internal.DiscardRow(Widget)
+local ParentWidget = Widget.ParentWidget
+if ParentWidget and ParentWidget._labelRows then
+ParentWidget._labelRows[Widget.ID] = nil
+Internal.DirtyTables[ParentWidget] = true
 end
-widget.Instance:Destroy()
+Widget.Instance:Destroy()
 end
 
+local Events = {}
+Internal.EVENTS = Events
 
-local events = {}
-internal._EVENTS = events
-
-function events.tick(field)
+function Events.tick(Field)
 return {
 Init = function() end,
-Get = function(widget)
-return widget[field] == internal._cycleTick
+Get = function(Widget)
+return Widget[Field] == Internal.CycleTick
 end,
 }
 end
 
-function events.hover(getinstance)
+function Events.hover(GetInstance)
 return {
-Init = function(widget)
-widget.isHoveredEvent = false
+Init = function(Widget)
+Widget.IsHoveredEvent = false
 task.defer(function()
-local instance = getinstance(widget)
-if instance == nil or widget.lastCycleTick == -1 then
+local Instance2 = GetInstance(Widget)
+if Instance2 == nil or Widget.LastCycleTick == -1 then
 return
 end
-widgets.connect(widget, instance.MouseEnter, function()
-widget.isHoveredEvent = true
+Widgets.Connect(Widget, Instance2.MouseEnter, function()
+Widget.IsHoveredEvent = true
 end)
-widgets.connect(widget, instance.MouseLeave, function()
-widget.isHoveredEvent = false
+Widgets.Connect(Widget, Instance2.MouseLeave, function()
+Widget.IsHoveredEvent = false
 end)
 end)
 end,
-Get = function(widget)
-return widget.isHoveredEvent
+Get = function(Widget)
+return Widget.IsHoveredEvent
 end,
 }
 end
 
-local function markchanged(widget, field)
-widget[field] = internal._cycleTick + 1
+local function MarkChanged(Widget, Field)
+Widget[Field] = Internal.CycleTick + 1
 end
-internal._markChanged = markchanged
+Internal.MarkChanged = MarkChanged
 
-
-
-
-
-
-
-local function settingconfigpaths(statename)
-return function(widget)
-local scope = internal._scopeOf(widget)
-local text = widget.arguments.Text
-if scope == nil or text == nil then
+local function SettingConfigPaths(StateName)
+return function(Widget)
+local Scope = Internal.ScopeOf(Widget)
+local Text2 = Widget.arguments.Text
+if Scope == nil or Text2 == nil then
 return nil
 end
-return { [statename] = scope .. "." .. text }
+return { [StateName] = Scope .. "." .. Text2 }
 end
 end
 
---[=[
-@class Text
-A text label. Supports rich text.
-
-```lua
-Meteor.Text({"Hello, World"})
-Meteor.Text({"Secondary text", "Secondary"}) -- uses the theme's secondary text colour
-Meteor.Text({"Custom colour", Color3.fromRGB(255, 0, 0)})
-```
-
-hasChildren = false
-hasState = false
-Arguments = {
-Text: string,
-Color: (Color3 | "Secondary")?,
-Title: boolean? -- uses the title font size
-}
-Events = { hovered: () -> boolean }
-]=]
-internal.WidgetConstructor("Text", {
-hasState = false,
-hasChildren = false,
+Internal.WidgetConstructor("Text", {
+HasState = false,
+HasChildren = false,
 Args = { Text = 1, Color = 2, Title = 3 },
 Events = {
-hovered = events.hover(function(widget)
-return widget.Instance
+hovered = Events.hover(function(Widget)
+return Widget.Instance
 end),
 },
-Generate = function(widget)
-local inline = widget.parentWidget.type == "SameLine"
-local text2 = widgets.label({
+Generate = function(Widget)
+local Inline = Widget.ParentWidget.type == "SameLine"
+local Text = Widgets.Label({
 Name = "Text",
-Size = if inline then UDim2.fromOffset(0, rowheight(widget.Config)) else UDim2.new(1, 0, 0, 0),
-AutomaticSize = if inline then Enum.AutomaticSize.X else Enum.AutomaticSize.Y,
-TextWrapped = not inline,
+Size = if Inline then UDim2.fromOffset(0, RowHeight(Widget.Config)) else UDim2.new(1, 0, 0, 0),
+AutomaticSize = if Inline then Enum.AutomaticSize.X else Enum.AutomaticSize.Y,
+TextWrapped = not Inline,
 RichText = true,
 TextXAlignment = Enum.TextXAlignment.Left,
 })
-return text2
+return Text
 end,
-Update = function(widget)
-local text2 = widget.Instance
-local arguments = widget.arguments
-text2.Text = if arguments.Text == nil then "" else tostring(arguments.Text)
-local entry = internal._themed[text2]
-if typeof(arguments.Color) == "Color3" then
-entry.TextColor3 = nil
-text2.TextColor3 = arguments.Color
+Update = function(Widget)
+local Text = Widget.Instance
+local Arguments = Widget.arguments
+Text.Text = if Arguments.Text == nil then "" else tostring(Arguments.Text)
+local Entry = Internal.Themed[Text]
+if typeof(Arguments.Color) == "Color3" then
+Entry.TextColor3 = nil
+Text.TextColor3 = Arguments.Color
 else
-internal._theme(text2, { TextColor3 = if arguments.Color == "Secondary" then "TextSecondaryColor" else "TextColor" })
+Internal.Theme(Text, { TextColor3 = if Arguments.Color == "Secondary" then "TextSecondaryColor" else "TextColor" })
 end
-local title = arguments.Title == true
-internal._theme(text2, { TextSize = if title then "TitleTextSize" else "TextSize", Font = if title then "TitleFont" else "TextFont" })
+local Title2 = Arguments.Title == true
+Internal.Theme(Text, { TextSize = if Title2 then "TitleTextSize" else "TextSize", Font = if Title2 then "TitleFont" else "TextFont" })
 end,
 })
 
---[=[
-@class Separator
-A horizontal separator, optionally with text in the middle (WMeteorHorizontalSeparator).
-
-Arguments = { Text: string? }
-]=]
-internal.WidgetConstructor("Separator", {
-hasState = false,
-hasChildren = false,
+Internal.WidgetConstructor("Separator", {
+HasState = false,
+HasChildren = false,
 Args = { Text = 1 },
-Generate = function(widget)
-local separator = internal._buildSeparator(nil, widget.arguments.Text)
-widget._separator = separator
-return separator.Instance
+Generate = function(Widget)
+local Separator2 = Internal.BuildSeparator(nil, Widget.arguments.Text)
+Widget._separator = Separator2
+return Separator2.Instance
 end,
-Update = function(widget)
-widget._separator.set(widget.arguments.Text)
+Update = function(Widget)
+Widget._separator.set(Widget.arguments.Text)
 end,
 })
 
---[=[
-@class Button
-A Meteor button. When `ConfirmText` is given the button behaves like WMeteorConfirmedButton: the first click
-changes the text, the second click fires `clicked()`.
-
-```lua
-if Meteor.Button({"Save"}).clicked() then
-print("saved")
-end
-```
-
-Arguments = { Text: string, ConfirmText: string?, Width: number?, Tooltip: string? }
-Events = { clicked: () -> boolean, rightClicked: () -> boolean, hovered: () -> boolean }
-]=]
-internal.WidgetConstructor("Button", {
-hasState = false,
-hasChildren = false,
+Internal.WidgetConstructor("Button", {
+HasState = false,
+HasChildren = false,
 Args = { Text = 1, ConfirmText = 2, Width = 3, Tooltip = 4 },
 Events = {
-clicked = events.tick("lastClickedTick"),
-rightClicked = events.tick("lastRightClickedTick"),
-hovered = events.hover(function(widget)
-return widget.Instance
+clicked = Events.tick("lastClickedTick"),
+RightClicked = Events.tick("lastRightClickedTick"),
+hovered = Events.hover(function(Widget)
+return Widget.Instance
 end),
 },
-Generate = function(widget)
-local arguments = widget.arguments
-local inline = widget.parentWidget.type == "SameLine"
-local button = internal._buildButton(nil, arguments.Text or "", nil, {
-inline = inline,
-width = arguments.Width,
+Generate = function(Widget)
+local Arguments = Widget.arguments
+local Inline = Widget.ParentWidget.type == "SameLine"
+local Button2 = Internal.BuildButton(nil, Arguments.Text or "", nil, {
+inline = Inline,
+width = Arguments.Width,
 })
-widget._button = button
-widget._confirming = false
-widgets.connect(widget, button.Instance.MouseButton1Click, function()
-local confirmtext = widget.arguments.ConfirmText
-if confirmtext and not widget._confirming then
-widget._confirming = true
-button.set(confirmtext)
+Widget._button = Button2
+Widget._confirming = false
+Widgets.Connect(Widget, Button2.Instance.MouseButton1Click, function()
+local ConfirmText = Widget.arguments.ConfirmText
+if ConfirmText and not Widget._confirming then
+Widget._confirming = true
+Button2.set(ConfirmText)
 return
 end
-widget._confirming = false
-button.set(widget.arguments.Text or "")
-markchanged(widget, "lastClickedTick")
+Widget._confirming = false
+Button2.set(Widget.arguments.Text or "")
+MarkChanged(Widget, "lastClickedTick")
 end)
-widgets.connect(widget, button.Instance.MouseButton2Click, function()
-markchanged(widget, "lastRightClickedTick")
+Widgets.Connect(Widget, Button2.Instance.MouseButton2Click, function()
+MarkChanged(Widget, "lastRightClickedTick")
 end)
-widgets.connect(widget, button.Instance.MouseLeave, function()
-if widget._confirming then
-widget._confirming = false
-button.set(widget.arguments.Text or "")
+Widgets.Connect(Widget, Button2.Instance.MouseLeave, function()
+if Widget._confirming then
+Widget._confirming = false
+Button2.set(Widget.arguments.Text or "")
 end
 end)
-widgets.tooltip(widget, button.Instance, function()
-return widget.arguments.Tooltip
+Widgets.Tooltip(Widget, Button2.Instance, function()
+return Widget.arguments.Tooltip
 end)
-return button.Instance
+return Button2.Instance
 end,
-Update = function(widget)
-local arguments = widget.arguments
-if not widget._confirming then
-widget._button.set(arguments.Text or "")
+Update = function(Widget)
+local Arguments = Widget.arguments
+if not Widget._confirming then
+Widget._button.set(Arguments.Text or "")
 end
-if arguments.Width then
-widget.Instance.Size = UDim2.fromOffset(arguments.Width, widget.Instance.Size.Y.Offset)
-widget.Instance.AutomaticSize = Enum.AutomaticSize.None
+if Arguments.Width then
+Widget.Instance.Size = UDim2.fromOffset(Arguments.Width, Widget.Instance.Size.Y.Offset)
+Widget.Instance.AutomaticSize = Enum.AutomaticSize.None
 end
 end,
 })
 
-local function plusminusclass(kind)
+local function PlusMinusClass(Kind)
 return {
-hasState = false,
-hasChildren = false,
+HasState = false,
+HasChildren = false,
 Args = { Tooltip = 1, Confirm = 2 },
 Events = {
-clicked = events.tick("lastClickedTick"),
+clicked = Events.tick("lastClickedTick"),
 },
-Generate = function(widget)
-local button2 = internal._buildPlusMinus(nil, kind)
-widgets.connect(widget, button2.MouseButton1Click, function()
+Generate = function(Widget)
+local Button = Internal.BuildPlusMinus(nil, Kind)
+Widgets.Connect(Widget, Button.MouseButton1Click, function()
 
-if widget.arguments.Confirm and not widget._confirming then
-widget._confirming = true
-button2.BackgroundTransparency = 0
-button2.BackgroundColor3 = internal._rootConfig.MinusColor
+if Widget.arguments.Confirm and not Widget._confirming then
+Widget._confirming = true
+Button.BackgroundTransparency = 0
+Button.BackgroundColor3 = Internal.RootConfig.MinusColor
 return
 end
-widget._confirming = false
-button2.BackgroundTransparency = 1
-markchanged(widget, "lastClickedTick")
+Widget._confirming = false
+Button.BackgroundTransparency = 1
+MarkChanged(Widget, "lastClickedTick")
 end)
-widgets.connect(widget, button2.MouseLeave, function()
-widget._confirming = false
-button2.BackgroundTransparency = 1
+Widgets.Connect(Widget, Button.MouseLeave, function()
+Widget._confirming = false
+Button.BackgroundTransparency = 1
 end)
-widgets.tooltip(widget, button2, function()
-return widget.arguments.Tooltip
+Widgets.Tooltip(Widget, Button, function()
+return Widget.arguments.Tooltip
 end)
-return button2
+return Button
 end,
 }
 end
 
---[=[
-@class Plus
-The green "+" button (WMeteorPlus).
-Events = { clicked: () -> boolean }
-]=]
-internal.WidgetConstructor("Plus", plusminusclass("Plus"))
+Internal.WidgetConstructor("Plus", PlusMinusClass("Plus"))
 
---[=[
-@class Minus
-The red "-" button (WMeteorMinus). Pass `{nil, true}` for the confirmed variant.
-Events = { clicked: () -> boolean }
-]=]
-internal.WidgetConstructor("Minus", plusminusclass("Minus"))
+Internal.WidgetConstructor("Minus", PlusMinusClass("Minus"))
 
---[=[
-@class SameLine
-Places its children horizontally (WHorizontalList).
-
-```lua
-Meteor.SameLine()
-Meteor.Button({"Save"})
-Meteor.Button({"Load"})
-Meteor.End()
-```
-
-hasChildren = true
-Arguments = { Spacing: number?, Alignment: ("Left" | "Center" | "Right" | "SpaceBetween")? }
-]=]
-internal.WidgetConstructor("SameLine", {
-hasState = false,
-hasChildren = true,
+Internal.WidgetConstructor("SameLine", {
+HasState = false,
+HasChildren = true,
 Args = { Spacing = 1, Alignment = 2 },
-Generate = function(widget)
-local nested = widget.parentWidget.type == "SameLine"
-local sameline = widgets.frame({
+Generate = function(Widget)
+local Nested = Widget.ParentWidget.type == "SameLine"
+local SameLine = Widgets.Frame({
 Name = "SameLine",
-Size = if nested then UDim2.fromOffset(0, 0) else UDim2.new(1, 0, 0, 0),
-AutomaticSize = if nested then Enum.AutomaticSize.XY else Enum.AutomaticSize.Y,
+Size = if Nested then UDim2.fromOffset(0, 0) else UDim2.new(1, 0, 0, 0),
+AutomaticSize = if Nested then Enum.AutomaticSize.XY else Enum.AutomaticSize.Y,
 })
-local layout = widgets.UIListLayout(sameline, Enum.FillDirection.Horizontal, widget.Config.Spacing)
-layout.VerticalAlignment = Enum.VerticalAlignment.Center
-widget._layout = layout
-return sameline
+local Layout = Widgets.UIListLayout(SameLine, Enum.FillDirection.Horizontal, Widget.Config.Spacing)
+Layout.VerticalAlignment = Enum.VerticalAlignment.Center
+Widget._layout = Layout
+return SameLine
 end,
-Update = function(widget)
-local arguments = widget.arguments
-local layout = widget._layout
-layout.Padding = UDim.new(0, arguments.Spacing or 4)
-local alignment = arguments.Alignment or "Left"
-if alignment == "SpaceBetween" then
+Update = function(Widget)
+local Arguments = Widget.arguments
+local Layout = Widget._layout
+Layout.Padding = UDim.new(0, Arguments.Spacing or 4)
+local Alignment = Arguments.Alignment or "Left"
+if Alignment == "SpaceBetween" then
 
-layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+Layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
 pcall(function()
-(layout :: any).HorizontalFlex = Enum.UIFlexAlignment.SpaceBetween
+(Layout :: any).HorizontalFlex = Enum.UIFlexAlignment.SpaceBetween
 end)
 else
-layout.HorizontalAlignment = Enum.HorizontalAlignment[alignment]
+Layout.HorizontalAlignment = Enum.HorizontalAlignment[Alignment]
 end
 end,
-ChildAdded = function(widget)
-return widget.Instance
+ChildAdded = function(Widget)
+return Widget.Instance
 end,
 })
 
---[=[
-@class Group
-A collapsible section with a separator header (WMeteorSection). Meteor puts every setting group of a module
-inside one of these.
-
-```lua
-Meteor.Group({"General"})
-Meteor.Checkbox({"Rotate"})
-Meteor.End()
-```
-
-hasChildren = true
-hasState = true
-Arguments = { Text: string, DefaultCollapsed: boolean? }
-State = { isOpened: State<boolean>? }
-Events = { opened: () -> boolean, closed: () -> boolean }
-]=]
-internal.WidgetConstructor("Group", {
-hasState = true,
-hasChildren = true,
+Internal.WidgetConstructor("Group", {
+HasState = true,
+HasChildren = true,
 Args = { Text = 1, DefaultCollapsed = 2 },
 Events = {
-opened = events.tick("lastOpenedTick"),
-closed = events.tick("lastClosedTick"),
+opened = Events.tick("lastOpenedTick"),
+closed = Events.tick("lastClosedTick"),
 },
-Generate = function(widget)
-local section = internal._buildSection(nil, widget.arguments.Text or "", true, function()
-local state = widget.state.isOpened
-state:set(not state.value)
+Generate = function(Widget)
+local Section2 = Internal.BuildSection(nil, Widget.arguments.Text or "", true, function()
+local State = Widget.state.IsOpened
+State:set(not State.value)
 end)
-widget._section = section
-return section.Instance
+Widget._section = Section2
+return Section2.Instance
 end,
-Update = function(widget)
-widget._section.setTitle(widget.arguments.Text or "")
+Update = function(Widget)
+Widget._section.SetTitle(Widget.arguments.Text or "")
 end,
-GenerateState = function(widget)
-internal._defaultStates(widget, { isOpened = widget.arguments.DefaultCollapsed ~= true })
+GenerateState = function(Widget)
+Internal.DefaultStates(Widget, { IsOpened = Widget.arguments.DefaultCollapsed ~= true })
 end,
-UpdateState = function(widget)
-local opened = widget.state.isOpened.value
-if widget._lastOpened ~= nil and widget._lastOpened ~= opened then
-markchanged(widget, if opened then "lastOpenedTick" else "lastClosedTick")
+UpdateState = function(Widget)
+local Opened = Widget.state.IsOpened.value
+if Widget._lastOpened ~= nil and Widget._lastOpened ~= Opened then
+MarkChanged(Widget, if Opened then "lastOpenedTick" else "lastClosedTick")
 end
-widget._section.setExpanded(opened, widget._lastOpened ~= nil)
-widget._lastOpened = opened
+Widget._section.SetExpanded(Opened, Widget._lastOpened ~= nil)
+Widget._lastOpened = Opened
 end,
-ChildAdded = function(widget)
-return widget._section.Content
+ChildAdded = function(Widget)
+return Widget._section.Content
 end,
-ConfigPaths = function(widget)
-local scope = internal._scopeOf(widget)
-if scope == nil or widget.arguments.Text == nil then
+ConfigPaths = function(Widget)
+local Scope = Internal.ScopeOf(Widget)
+if Scope == nil or Widget.arguments.Text == nil then
 return nil
 end
-return { isOpened = scope .. ".@Group." .. widget.arguments.Text }
+return { IsOpened = Scope .. ".@Group." .. Widget.arguments.Text }
 end,
 })
 
---[=[
-@class Checkbox
-A setting row with a checkbox (BoolSetting).
-
-```lua
-local rotate = Meteor.Checkbox({"Rotate", "Faces the target."}, {isChecked = Meteor.State(true)})
-if rotate.checked() then ... end
-```
-
-hasState = true
-Arguments = { Text: string?, Tooltip: string? }
-State = { isChecked: State<boolean>? }
-Events = { checked: () -> boolean, unchecked: () -> boolean, toggled: () -> boolean }
-]=]
-internal.WidgetConstructor("Checkbox", {
-hasState = true,
-hasChildren = false,
+Internal.WidgetConstructor("Checkbox", {
+HasState = true,
+HasChildren = false,
 Args = { Text = 1, Tooltip = 2 },
 Events = {
-checked = events.tick("lastCheckedTick"),
-unchecked = events.tick("lastUncheckedTick"),
-toggled = events.tick("lastToggledTick"),
+checked = Events.tick("lastCheckedTick"),
+unchecked = Events.tick("lastUncheckedTick"),
+toggled = Events.tick("lastToggledTick"),
 },
-Generate = function(widget)
-local row = internal._settingRow(widget)
-widget._checkbox = internal._buildCheckbox(row.Content, function()
-local state = widget.state.isChecked
-state:set(not state.value)
+Generate = function(Widget)
+local Row2 = Internal.SettingRow(Widget)
+Widget._checkbox = Internal.BuildCheckbox(Row2.Content, function()
+local State = Widget.state.IsChecked
+State:set(not State.value)
 end)
-return row.Instance
+return Row2.Instance
 end,
-Update = function(widget)
-widget._row.setLabel(widget.arguments.Text)
+Update = function(Widget)
+Widget._row.SetLabel(Widget.arguments.Text)
 end,
-GenerateState = function(widget)
-internal._defaultStates(widget, { isChecked = false })
+GenerateState = function(Widget)
+Internal.DefaultStates(Widget, { IsChecked = false })
 end,
-UpdateState = function(widget)
-local checked = widget.state.isChecked.value == true
-if widget._lastChecked ~= nil and widget._lastChecked ~= checked then
-markchanged(widget, if checked then "lastCheckedTick" else "lastUncheckedTick")
-markchanged(widget, "lastToggledTick")
+UpdateState = function(Widget)
+local Checked = Widget.state.IsChecked.value == true
+if Widget._lastChecked ~= nil and Widget._lastChecked ~= Checked then
+MarkChanged(Widget, if Checked then "lastCheckedTick" else "lastUncheckedTick")
+MarkChanged(Widget, "lastToggledTick")
 end
-widget._lastChecked = checked
-widget._checkbox.update(checked)
+Widget._lastChecked = Checked
+Widget._checkbox.update(Checked)
 end,
-Discard = internal._discardRow,
-ConfigPaths = settingconfigpaths("isChecked"),
+Discard = Internal.DiscardRow,
+ConfigPaths = SettingConfigPaths("IsChecked"),
 })
 
---[=[
-@class Slider
-A setting row with a number box and a slider (DoubleSetting / IntSetting, WDoubleEdit).
-
-```lua
-Meteor.Slider({"Range", 0.1, 0, nil, 1, nil, 0, 6}, {number = Meteor.State(4.5)})
-```
-
-hasState = true
-Arguments = {
-Text: string?,
-Increment: number? = 0, -- 0 means no snapping
-Min: number?, -- hard minimum (default no limit)
-Max: number?, -- hard maximum (default no limit)
-Decimals: number? = 0 for whole numbers, 3 otherwise,
-Tooltip: string?,
-SliderMin: number?, -- slider range, defaults to Min / 0
-SliderMax: number?, -- slider range, defaults to Max / 10
-NoSlider: boolean?,
-}
-State = { number: State<number>? }
-Events = { numberChanged: () -> boolean, released: () -> boolean }
-]=]
-local sliderclass = {
-hasState = true,
-hasChildren = false,
+local SliderClass = {
+HasState = true,
+HasChildren = false,
 Args = { Text = 1, Increment = 2, Min = 3, Max = 4, Decimals = 5, Tooltip = 6, SliderMin = 7, SliderMax = 8, NoSlider = 9 },
 Events = {
-numberChanged = events.tick("lastNumberChangedTick"),
-released = events.tick("lastReleasedTick"),
+NumberChanged = Events.tick("lastNumberChangedTick"),
+released = Events.tick("lastReleasedTick"),
 },
-Generate = function(widget)
-local row = internal._settingRow(widget, { inlineWidth = 180 })
-widget._rowContent = row.Content
-return row.Instance
+Generate = function(Widget)
+local Row2 = Internal.SettingRow(Widget, { InlineWidth = 180 })
+Widget._rowContent = Row2.Content
+return Row2.Instance
 end,
-Update = function(widget)
-local arguments = widget.arguments
-widget._row.setLabel(arguments.Text)
-if widget._edit then
-widget._edit.Instance:Destroy()
+Update = function(Widget)
+local Arguments = Widget.arguments
+Widget._row.SetLabel(Arguments.Text)
+if Widget._edit then
+Widget._edit.Instance:Destroy()
 end
-local decimals = arguments.Decimals
-if decimals == nil then
-local increment = arguments.Increment
-decimals = if increment and increment > 0 and increment % 1 == 0 then 0 else 3
+local Decimals = Arguments.Decimals
+if Decimals == nil then
+local Increment = Arguments.Increment
+Decimals = if Increment and Increment > 0 and Increment % 1 == 0 then 0 else 3
 end
-widget._edit = internal._buildSliderEdit(widget._rowContent, {
+Widget._edit = Internal.BuildSliderEdit(Widget._rowContent, {
 size = UDim2.fromScale(1, 1),
-min = arguments.Min,
-max = arguments.Max,
-sliderMin = arguments.SliderMin,
-sliderMax = arguments.SliderMax,
-increment = arguments.Increment,
-decimals = decimals,
-noSlider = arguments.NoSlider,
-onChange = function(value)
-widget.state.number:set(value)
+min = Arguments.Min,
+max = Arguments.Max,
+SliderMin = Arguments.SliderMin,
+SliderMax = Arguments.SliderMax,
+increment = Arguments.Increment,
+decimals = Decimals,
+NoSlider = Arguments.NoSlider,
+OnChange = function(Value3)
+Widget.state.number:set(Value3)
 end,
-onRelease = function()
-markchanged(widget, "lastReleasedTick")
+OnRelease = function()
+MarkChanged(Widget, "lastReleasedTick")
 end,
 })
-if widget.state and widget.state.number then
-widget._edit.update(widget.state.number.value)
+if Widget.state and Widget.state.number then
+Widget._edit.update(Widget.state.number.value)
 end
 end,
-GenerateState = function(widget)
-local arguments = widget.arguments
-internal._defaultStates(widget, { number = arguments.Min or arguments.SliderMin or 0 })
+GenerateState = function(Widget)
+local Arguments = Widget.arguments
+Internal.DefaultStates(Widget, { number = Arguments.Min or Arguments.SliderMin or 0 })
 end,
-UpdateState = function(widget)
-local value = widget.state.number.value
-if widget._lastNumber ~= nil and widget._lastNumber ~= value then
-markchanged(widget, "lastNumberChangedTick")
+UpdateState = function(Widget)
+local Value3 = Widget.state.number.value
+if Widget._lastNumber ~= nil and Widget._lastNumber ~= Value3 then
+MarkChanged(Widget, "lastNumberChangedTick")
 end
-widget._lastNumber = value
-if widget._edit then
-widget._edit.update(value)
+Widget._lastNumber = Value3
+if Widget._edit then
+Widget._edit.update(Value3)
 end
 end,
-Discard = internal._discardRow,
-ConfigPaths = settingconfigpaths("number"),
+Discard = Internal.DiscardRow,
+ConfigPaths = SettingConfigPaths("number"),
 }
-internal.WidgetConstructor("Slider", sliderclass)
+Internal.WidgetConstructor("Slider", SliderClass)
 
---[=[
-@class InputText
-A setting row with a text box (StringSetting).
-
-hasState = true
-Arguments = { Text: string?, Placeholder: string?, Tooltip: string?, Wide: boolean? }
-State = { text: State<string>? }
-Events = { textChanged: () -> boolean }
-]=]
-internal.WidgetConstructor("InputText", {
-hasState = true,
-hasChildren = false,
+Internal.WidgetConstructor("InputText", {
+HasState = true,
+HasChildren = false,
 Args = { Text = 1, Placeholder = 2, Tooltip = 3 },
 Events = {
-textChanged = events.tick("lastTextChangedTick"),
+TextChanged = Events.tick("lastTextChangedTick"),
 },
-Generate = function(widget)
-local row = internal._settingRow(widget, { inlineWidth = 150 })
-local box = internal._buildTextBox(row.Content, {
+Generate = function(Widget)
+local Row2 = Internal.SettingRow(Widget, { InlineWidth = 150 })
+local Box2 = Internal.BuildTextBox(Row2.Content, {
 size = UDim2.fromScale(1, 1),
-onSubmit = function(text)
-widget.state.text:set(text)
+OnSubmit = function(Text2)
+Widget.state.text:set(Text2)
 end,
 })
-widget._textBox = box.TextBox
-return row.Instance
+Widget._textBox = Box2.TextBox
+return Row2.Instance
 end,
-Update = function(widget)
-widget._row.setLabel(widget.arguments.Text)
-widget._textBox.PlaceholderText = widget.arguments.Placeholder or ""
+Update = function(Widget)
+Widget._row.SetLabel(Widget.arguments.Text)
+Widget._textBox.PlaceholderText = Widget.arguments.Placeholder or ""
 end,
-GenerateState = function(widget)
-internal._defaultStates(widget, { text = "" })
+GenerateState = function(Widget)
+Internal.DefaultStates(Widget, { text = "" })
 end,
-UpdateState = function(widget)
-local text = tostring(widget.state.text.value or "")
-if widget._lastText ~= nil and widget._lastText ~= text then
-markchanged(widget, "lastTextChangedTick")
+UpdateState = function(Widget)
+local Text2 = tostring(Widget.state.text.value or "")
+if Widget._lastText ~= nil and Widget._lastText ~= Text2 then
+MarkChanged(Widget, "lastTextChangedTick")
 end
-widget._lastText = text
-if widget._textBox.Text ~= text then
-widget._textBox.Text = text
+Widget._lastText = Text2
+if Widget._textBox.Text ~= Text2 then
+Widget._textBox.Text = Text2
 end
 end,
-Discard = internal._discardRow,
-ConfigPaths = settingconfigpaths("text"),
+Discard = Internal.DiscardRow,
+ConfigPaths = SettingConfigPaths("text"),
 })
 
---[=[
-@class Dropdown
-A setting row with a dropdown (EnumSetting / WMeteorDropdown).
-
-```lua
-Meteor.Dropdown({"Mode", {"Vanilla", "Strafe"}}, {value = Meteor.State("Vanilla")})
-```
-
-hasState = true
-Arguments = { Text: string?, Options: {string}, Tooltip: string? }
-State = { value: State<string>? }
-Events = { valueChanged: () -> boolean }
-]=]
-internal.WidgetConstructor("Dropdown", {
-hasState = true,
-hasChildren = false,
+Internal.WidgetConstructor("Dropdown", {
+HasState = true,
+HasChildren = false,
 Args = { Text = 1, Options = 2, Tooltip = 3 },
 Events = {
-valueChanged = events.tick("lastValueChangedTick"),
+ValueChanged = Events.tick("lastValueChangedTick"),
 },
-Generate = function(widget)
-local config = widget.Config
+Generate = function(Widget)
+local Config = Widget.Config
 
-local labelled = widget.arguments.Text ~= nil and widget.arguments.Text ~= ""
-local row = internal._settingRow(widget, { inlineWidth = 140, fill = labelled, reset = false })
-local button2 = widgets.button({ Name = "Dropdown", Size = UDim2.fromScale(0, 1), Parent = row.Content })
-if labelled then
+local Labelled = Widget.arguments.Text ~= nil and Widget.arguments.Text ~= ""
+local Row2 = Internal.SettingRow(Widget, { InlineWidth = 140, fill = Labelled, reset = false })
+local Button = Widgets.Button({ Name = "Dropdown", Size = UDim2.fromScale(0, 1), Parent = Row2.Content })
+if Labelled then
 
-
-row.Label.Size = UDim2.new(1, 0, 1, 0)
-button2.Size = UDim2.new(1, 0, 1, 0)
+Row2.Label.Size = UDim2.new(1, 0, 1, 0)
+Button.Size = UDim2.new(1, 0, 1, 0)
 end
-local background, stroke = widgets.box(button2)
-local value3 = widgets.label({
+local Background2, Stroke = Widgets.Box(Button)
+local Value = Widgets.Label({
 Name = "Value",
-Size = UDim2.new(1, -rowheight(config), 1, 0),
-Position = UDim2.fromOffset(config.Pad, 0),
+Size = UDim2.new(1, -RowHeight(Config), 1, 0),
+Position = UDim2.fromOffset(Config.Pad, 0),
 TextTruncate = Enum.TextTruncate.AtEnd,
 ZIndex = 1,
-Parent = button2,
+Parent = Button,
 })
-local triangle = widgets.label({
+local Triangle = Widgets.Label({
 AnchorPoint = Vector2.new(1, 0),
-Position = UDim2.new(1, -config.Pad, 0, 0),
-Size = UDim2.new(0, config.TextSize, 1, 0),
+Position = UDim2.new(1, -Config.Pad, 0, 0),
+Size = UDim2.new(0, Config.TextSize, 1, 0),
 Text = ">",
 ZIndex = 1,
-Parent = button2,
+Parent = Button,
 })
-triangle.Font = Enum.Font.GothamBold
-triangle.TextSize = config.TextSize - 4
-internal._themed[triangle].Font = nil
-internal._themed[triangle].TextSize = nil
-widgets.pressable(widget, button2, function(pressed, hovered)
-widgets.setBoxState(background, stroke, pressed or widget._expanded, hovered)
+Triangle.Font = Enum.Font.GothamBold
+Triangle.TextSize = Config.TextSize - 4
+Internal.Themed[Triangle].Font = nil
+Internal.Themed[Triangle].TextSize = nil
+Widgets.Pressable(Widget, Button, function(Pressed, Hovered)
+Widgets.SetBoxState(Background2, Stroke, Pressed or Widget._expanded, Hovered)
 end)
-widgets.connect(widget, button2.MouseButton1Click, function()
-internal._openDropdown(widget, button2)
+Widgets.Connect(Widget, Button.MouseButton1Click, function()
+Internal.OpenDropdown(Widget, Button)
 end)
-widget._valueLabel = value3
-widget._dropdownButton = button2
-return row.Instance
+Widget._valueLabel = Value
+Widget._dropdownButton = Button
+return Row2.Instance
 end,
-Update = function(widget)
-local arguments = widget.arguments
-widget._row.setLabel(arguments.Text)
-local config = widget.Config
-local widest = 0
-for _, option in arguments.Options or {} do
-widest = math.max(widest, widgets.textWidth(tostring(option)))
+Update = function(Widget)
+local Arguments = Widget.arguments
+Widget._row.SetLabel(Arguments.Text)
+local Config = Widget.Config
+local Widest = 0
+for v, Option in Arguments.Options or {} do
+Widest = math.max(Widest, Widgets.TextWidth(tostring(Option)))
 end
 
-local width = config.Pad + widest + config.Pad + config.TextSize + config.Pad + 4
-widget._dropdownButton.Size = UDim2.new(0, width, 1, 0)
-if widget._row.inline then
-widget._row.Content.Size = UDim2.new(0, width, 1, 0)
+local Width = Config.Pad + Widest + Config.Pad + Config.TextSize + Config.Pad + 4
+Widget._dropdownButton.Size = UDim2.new(0, Width, 1, 0)
+if Widget._row.inline then
+Widget._row.Content.Size = UDim2.new(0, Width, 1, 0)
 end
 end,
-GenerateState = function(widget)
-local options = widget.arguments.Options or {}
-internal._defaultStates(widget, { value = options[1] or "" })
+GenerateState = function(Widget)
+local Options2 = Widget.arguments.Options or {}
+Internal.DefaultStates(Widget, { value = Options2[1] or "" })
 end,
-UpdateState = function(widget)
-local value = widget.state.value.value
-if widget._lastValue ~= nil and widget._lastValue ~= value then
-markchanged(widget, "lastValueChangedTick")
+UpdateState = function(Widget)
+local Value3 = Widget.state.value.value
+if Widget._lastValue ~= nil and Widget._lastValue ~= Value3 then
+MarkChanged(Widget, "lastValueChangedTick")
 end
-widget._lastValue = value
-widget._valueLabel.Text = tostring(value)
+Widget._lastValue = Value3
+Widget._valueLabel.Text = tostring(Value3)
 end,
-Discard = function(widget)
-if widget._expanded then
-internal._closePopup()
+Discard = function(Widget)
+if Widget._expanded then
+Internal.ClosePopup()
 end
-internal._discardRow(widget)
+Internal.DiscardRow(Widget)
 end,
-ConfigPaths = settingconfigpaths("value"),
+ConfigPaths = SettingConfigPaths("value"),
 })
 
-function internal._openDropdown(widget, button2)
-local config = internal._rootConfig
-local scale = widgets.scale()
-local position = widgets.toLocal(button2.AbsolutePosition + Vector2.new(0, button2.AbsoluteSize.Y))
-local width = button2.AbsoluteSize.X / scale
-local height = rowheight(config)
+function Internal.OpenDropdown(Widget, Button)
+local Config = Internal.RootConfig
+local Scale = Widgets.Scale()
+local Position = Widgets.ToLocal(Button.AbsolutePosition + Vector2.new(0, Button.AbsoluteSize.Y))
+local Width = Button.AbsoluteSize.X / Scale
+local Height = RowHeight(Config)
 
-local root2 = widgets.frame({
+local Root = Widgets.Frame({
 Name = "DropdownRoot",
-Position = UDim2.fromOffset(position.X, position.Y),
-Size = UDim2.fromOffset(width, 0),
+Position = UDim2.fromOffset(Position.X, Position.Y),
+Size = UDim2.fromOffset(Width, 0),
 AutomaticSize = Enum.AutomaticSize.Y,
 BackgroundTransparency = 0,
 ClipsDescendants = true,
 })
-internal._theme(root2, { BackgroundColor3 = "OutlineColor" })
-widgets.UIPadding(root2, 2, 2, 0, 2)
-widgets.UIListLayout(root2, Enum.FillDirection.Vertical, 0)
+Internal.Theme(Root, { BackgroundColor3 = "OutlineColor" })
+Widgets.UIPadding(Root, 2, 2, 0, 2)
+Widgets.UIListLayout(Root, Enum.FillDirection.Vertical, 0)
 
-
-local backgroundtransparency = 1 - math.min(1, (1 - config.BackgroundTransparency) * 1.5)
-for index, option in widget.arguments.Options or {} do
-local value3 = widgets.button({
+local BackgroundTransparency = 1 - math.min(1, (1 - Config.BackgroundTransparency) * 1.5)
+for Index, Option in Widget.arguments.Options or {} do
+local Value = Widgets.Button({
 Name = "Value",
-Size = UDim2.new(1, 0, 0, height),
-BackgroundTransparency = backgroundtransparency,
-BackgroundColor3 = config.BackgroundColor,
-LayoutOrder = index,
-Parent = root2,
+Size = UDim2.new(1, 0, 0, Height),
+BackgroundTransparency = BackgroundTransparency,
+BackgroundColor3 = Config.BackgroundColor,
+LayoutOrder = Index,
+Parent = Root,
 })
-local label = widgets.label({ Size = UDim2.fromScale(1, 1), Text = tostring(option), Parent = value3 })
-if option == widget.state.value.value then
-internal._theme(label, { TextColor3 = "AccentColor" })
+local Label2 = Widgets.Label({ Size = UDim2.fromScale(1, 1), Text = tostring(Option), Parent = Value })
+if Option == Widget.state.value.value then
+Internal.Theme(Label2, { TextColor3 = "AccentColor" })
 end
-widgets.pressable(nil, value3, function(pressed, hovered)
-value3.BackgroundColor3 = if pressed then config.BackgroundPressedColor elseif hovered then config.BackgroundHoveredColor else config.BackgroundColor
+Widgets.Pressable(nil, Value, function(Pressed, Hovered)
+Value.BackgroundColor3 = if Pressed then Config.BackgroundPressedColor elseif Hovered then Config.BackgroundHoveredColor else Config.BackgroundColor
 end)
-value3.MouseButton1Click:Connect(function()
-widget.state.value:set(option)
-internal._closePopup()
-end)
-end
-
-
-local guiheight = internal._layers.Gui.AbsoluteSize.Y / scale
-local listheight = #(widget.arguments.Options or {}) * height + 2
-if position.Y + listheight > guiheight then
-root2.Position = UDim2.fromOffset(position.X, math.max(0, position.Y - button2.AbsoluteSize.Y / scale - listheight))
-end
-
-widget._expanded = true
-internal._openPopup(root2, function()
-widget._expanded = false
+Value.MouseButton1Click:Connect(function()
+Widget.state.value:set(Option)
+Internal.ClosePopup()
 end)
 end
 
---[=[
-@class Keybind
-A setting row with a keybind button (KeybindSetting / WKeybind). Click it, then press a key.
-Backspace, Delete or Escape clear the bind.
+local GuiHeight = Internal.Layers.Gui.AbsoluteSize.Y / Scale
+local ListHeight = #(Widget.arguments.Options or {}) * Height + 2
+if Position.Y + ListHeight > GuiHeight then
+Root.Position = UDim2.fromOffset(Position.X, math.max(0, Position.Y - Button.AbsoluteSize.Y / Scale - ListHeight))
+end
 
-hasState = true
-Arguments = { Text: string?, Tooltip: string? }
-State = { key: State<Enum.KeyCode | Enum.UserInputType>? } -- Enum.KeyCode.Unknown means "None"
-Events = { keyChanged: () -> boolean }
-]=]
-internal.WidgetConstructor("Keybind", {
-hasState = true,
-hasChildren = false,
+Widget._expanded = true
+Internal.OpenPopup(Root, function()
+Widget._expanded = false
+end)
+end
+
+Internal.WidgetConstructor("Keybind", {
+HasState = true,
+HasChildren = false,
 Args = { Text = 1, Tooltip = 2 },
 Events = {
-keyChanged = events.tick("lastKeyChangedTick"),
+KeyChanged = Events.tick("lastKeyChangedTick"),
 },
-Generate = function(widget)
-local row = internal._settingRow(widget, { inlineWidth = 120 })
-local button = internal._buildButton(row.Content, "None", function()
-widget._listening = true
-widget._button.set("...")
-internal._captureKey = function(key)
-widget._listening = false
-if key == Enum.KeyCode.Backspace or key == Enum.KeyCode.Delete or key == Enum.KeyCode.Escape then
-key = Enum.KeyCode.Unknown
+Generate = function(Widget)
+local Row2 = Internal.SettingRow(Widget, { InlineWidth = 120 })
+local Button2 = Internal.BuildButton(Row2.Content, "None", function()
+Widget._listening = true
+Widget._button.set("...")
+Internal.CaptureKey = function(Key)
+Widget._listening = false
+if Key == Enum.KeyCode.Backspace or Key == Enum.KeyCode.Delete or Key == Enum.KeyCode.Escape then
+Key = Enum.KeyCode.Unknown
 end
-if widget.lastCycleTick ~= -1 then
-widget.state.key:set(key)
-widget._button.set(widgets.keyName(widget.state.key.value))
+if Widget.LastCycleTick ~= -1 then
+Widget.state.key:set(Key)
+Widget._button.set(Widgets.KeyName(Widget.state.key.value))
 end
 end
 end)
-button.Instance.Size = UDim2.fromScale(1, 1)
-widget._button = button
-return row.Instance
+Button2.Instance.Size = UDim2.fromScale(1, 1)
+Widget._button = Button2
+return Row2.Instance
 end,
-Update = function(widget)
-widget._row.setLabel(widget.arguments.Text)
+Update = function(Widget)
+Widget._row.SetLabel(Widget.arguments.Text)
 end,
-GenerateState = function(widget)
-internal._defaultStates(widget, { key = Enum.KeyCode.Unknown })
+GenerateState = function(Widget)
+Internal.DefaultStates(Widget, { key = Enum.KeyCode.Unknown })
 end,
-UpdateState = function(widget)
-local key = widget.state.key.value
-if widget._lastKey ~= nil and widget._lastKey ~= key then
-markchanged(widget, "lastKeyChangedTick")
+UpdateState = function(Widget)
+local Key = Widget.state.key.value
+if Widget._lastKey ~= nil and Widget._lastKey ~= Key then
+MarkChanged(Widget, "lastKeyChangedTick")
 end
-widget._lastKey = key
-if not widget._listening then
-widget._button.set(widgets.keyName(key))
+Widget._lastKey = Key
+if not Widget._listening then
+Widget._button.set(Widgets.KeyName(Key))
 end
 end,
-Discard = function(widget)
-if widget._listening then
-internal._captureKey = nil
+Discard = function(Widget)
+if Widget._listening then
+Internal.CaptureKey = nil
 end
-internal._discardRow(widget)
+Internal.DiscardRow(Widget)
 end,
-ConfigPaths = settingconfigpaths("key"),
+ConfigPaths = SettingConfigPaths("key"),
 })
 
+Internal.RainbowPairs = setmetatable({}, { __mode = "k" })
 
-
-
-
-
-
-
-internal._rainbowPairs = setmetatable({}, { __mode = "k" })
-
-table.insert(internal._postCycleCallbacks, function()
-local speed = internal._rootConfig.RainbowSpeed or 0.5
-local dt = internal._deltaTime
-for colorstate, rainbowstate in internal._rainbowPairs do
-if rainbowstate.value == true then
-local h, s, v = colorstate.value:ToHSV()
-if s < 0.05 then
-s = 1
+table.insert(Internal.PostCycleCallbacks, function()
+local Speed = Internal.RootConfig.RainbowSpeed or 0.5
+local Dt = Internal.DeltaTime
+for ColorState, RainbowState in Internal.RainbowPairs do
+if RainbowState.value == true then
+local H, S, V = ColorState.value:ToHSV()
+if S < 0.05 then
+S = 1
 end
-if v < 0.05 then
-v = 1
+if V < 0.05 then
+V = 1
 end
-h = (h + dt * speed * 0.25) % 1
-colorstate:set(Color3.fromHSV(h, s, v))
+H = (H + Dt * Speed * 0.25) % 1
+ColorState:set(Color3.fromHSV(H, S, V))
 end
 end
 end)
 
-local hue_sequence = ColorSequence.new({
+local Huesequence = ColorSequence.new({
 ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
 ColorSequenceKeypoint.new(1 / 6, Color3.fromRGB(255, 255, 0)),
 ColorSequenceKeypoint.new(2 / 6, Color3.fromRGB(0, 255, 0)),
@@ -4143,298 +3598,275 @@ ColorSequenceKeypoint.new(5 / 6, Color3.fromRGB(255, 0, 255)),
 ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 0)),
 })
 
-
-local function screenline(parent, labeltext, labelwidth, layoutorder)
-local config = internal._config
-local line2 = widgets.frame({ Name = labeltext, Size = UDim2.new(1, 0, 0, rowheight(config)), LayoutOrder = layoutorder or 0, Parent = parent })
-widgets.label({ Size = UDim2.new(0, labelwidth, 1, 0), Text = labeltext, TextXAlignment = Enum.TextXAlignment.Left, Parent = line2 })
-local content = widgets.frame({ Position = UDim2.fromOffset(labelwidth, 0), Size = UDim2.new(1, -labelwidth, 1, 0), Parent = line2 })
-return line2, content
+local function ScreenLine(Parent, LabelText, LabelWidth, LayoutOrder)
+local Config = Internal.Config
+local Line = Widgets.Frame({ Name = LabelText, Size = UDim2.new(1, 0, 0, RowHeight(Config)), LayoutOrder = LayoutOrder or 0, Parent = Parent })
+Widgets.Label({ Size = UDim2.new(0, LabelWidth, 1, 0), Text = LabelText, TextXAlignment = Enum.TextXAlignment.Left, Parent = Line })
+local Content = Widgets.Frame({ Position = UDim2.fromOffset(LabelWidth, 0), Size = UDim2.new(1, -LabelWidth, 1, 0), Parent = Line })
+return Line, Content
 end
-internal._screenLine = screenline
+Internal.ScreenLine = ScreenLine
 
+function Internal.OpenColorScreen(Title2, ColorState, TransparencyState, RainbowState, UseAlpha)
+local Config = Internal.RootConfig
+local Height = RowHeight(Config)
+local Parts = Internal.WindowFrame(Title2, 380, { Triangle = false, MaxHeight = Internal.MaxWindowHeight(40) })
+local Body = Parts.Body
 
+local H, S, V = ColorState.value:ToHSV()
+local Refreshing = false
+local Controls = {}
 
+local Display = Internal.BuildQuad(Body, Height)
+Display.Size = UDim2.new(1, 0, 0, Height)
+Display.LayoutOrder = 1
 
-function internal._openColorScreen(title, colorstate, transparencystate, rainbowstate, usealpha)
-local config = internal._rootConfig
-local height = rowheight(config)
-local parts = internal._windowFrame(title, 380, { Triangle = false, MaxHeight = internal._maxWindowHeight(40) })
-local body2 = parts.Body
-
-local h, s, v = colorstate.value:ToHSV()
-local refreshing = false
-local controls = {}
-
-local display = internal._buildQuad(body2, height)
-display.Size = UDim2.new(1, 0, 0, height)
-display.LayoutOrder = 1
-
-
-local brightness = widgets.button({ Name = "Brightness", Size = UDim2.new(1, 0, 0, 110), BackgroundTransparency = 0, LayoutOrder = 2, Parent = body2 })
-local white = widgets.frame({ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = Color3.new(1, 1, 1), Parent = brightness })
-widgets.new("UIGradient", { Transparency = NumberSequence.new(0, 1), Parent = white })
-local black = widgets.frame({ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 2, Parent = brightness })
-widgets.new("UIGradient", { Transparency = NumberSequence.new(1, 0), Rotation = 90, Parent = black })
-local cursor = widgets.frame({
+local Brightness = Widgets.Button({ Name = "Brightness", Size = UDim2.new(1, 0, 0, 110), BackgroundTransparency = 0, LayoutOrder = 2, Parent = Body })
+local White = Widgets.Frame({ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = Color3.new(1, 1, 1), Parent = Brightness })
+Widgets.New("UIGradient", { Transparency = NumberSequence.new(0, 1), Parent = White })
+local Black = Widgets.Frame({ Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 2, Parent = Brightness })
+Widgets.New("UIGradient", { Transparency = NumberSequence.new(1, 0), Rotation = 90, Parent = Black })
+local Cursor = Widgets.Frame({
 AnchorPoint = Vector2.new(0.5, 0.5),
 Size = UDim2.fromOffset(8, 8),
 BackgroundTransparency = 1,
 ZIndex = 3,
-Parent = brightness,
+Parent = Brightness,
 })
-widgets.new("UICorner", { CornerRadius = UDim.new(1, 0), Parent = cursor })
-widgets.new("UIStroke", { Thickness = 2, Color = Color3.new(1, 1, 1), Parent = cursor })
+Widgets.New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Cursor })
+Widgets.New("UIStroke", { Thickness = 2, Color = Color3.new(1, 1, 1), Parent = Cursor })
 
-
-local hue = widgets.button({ Name = "Hue", Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 0, BackgroundColor3 = Color3.new(1, 1, 1), LayoutOrder = 3, Parent = body2 })
-widgets.new("UIGradient", { Color = hue_sequence, Parent = hue })
-local huecursor = widgets.frame({
+local Hue = Widgets.Button({ Name = "Hue", Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 0, BackgroundColor3 = Color3.new(1, 1, 1), LayoutOrder = 3, Parent = Body })
+Widgets.New("UIGradient", { Color = Huesequence, Parent = Hue })
+local HueCursor = Widgets.Frame({
 AnchorPoint = Vector2.new(0.5, 0.5),
 Size = UDim2.new(0, 3, 1, 4),
 BackgroundTransparency = 0,
 BackgroundColor3 = Color3.new(1, 1, 1),
 ZIndex = 2,
-Parent = hue,
+Parent = Hue,
 })
-widgets.new("UIStroke", { Thickness = 1, Color = Color3.new(0, 0, 0), Parent = huecursor })
+Widgets.New("UIStroke", { Thickness = 1, Color = Color3.new(0, 0, 0), Parent = HueCursor })
 
-local function refresh()
-local color = colorstate.value
+local function Refresh()
+local Color = ColorState.value
 
-if Color3.fromHSV(h, s, v) ~= color then
-local nh, ns, nv = color:ToHSV()
-if nv > 0.001 then
-s = ns
-if ns > 0.001 then
-h = nh
+if Color3.fromHSV(H, S, V) ~= Color then
+local Nh, Ns, Nv = Color:ToHSV()
+if Nv > 0.001 then
+S = Ns
+if Ns > 0.001 then
+H = Nh
 end
 end
-v = nv
+V = Nv
 end
-local transparency = if transparencystate then transparencystate.value else 0
-display.BackgroundColor3 = color
-display.BackgroundTransparency = transparency
-brightness.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
-cursor.Position = UDim2.fromScale(s, 1 - v)
-huecursor.Position = UDim2.fromScale(h, 0.5)
-refreshing = true
-controls.R.update(math.round(color.R * 255))
-controls.G.update(math.round(color.G * 255))
-controls.B.update(math.round(color.B * 255))
-if controls.A then
-controls.A.update(math.round((1 - transparency) * 255))
+local Transparency = if TransparencyState then TransparencyState.value else 0
+Display.BackgroundColor3 = Color
+Display.BackgroundTransparency = Transparency
+Brightness.BackgroundColor3 = Color3.fromHSV(H, 1, 1)
+Cursor.Position = UDim2.fromScale(S, 1 - V)
+HueCursor.Position = UDim2.fromScale(H, 0.5)
+Refreshing = true
+Controls.R.update(math.round(Color.R * 255))
+Controls.G.update(math.round(Color.G * 255))
+Controls.B.update(math.round(Color.B * 255))
+if Controls.A then
+Controls.A.update(math.round((1 - Transparency) * 255))
 end
-if not controls.Hex.TextBox:IsFocused() then
-controls.Hex.TextBox.Text = widgets.colorToHex(color)
+if not Controls.Hex.TextBox:IsFocused() then
+Controls.Hex.TextBox.Text = Widgets.ColorToHex(Color)
 end
-if controls.Rainbow then
-controls.Rainbow.update(rainbowstate.value == true)
+if Controls.Rainbow then
+Controls.Rainbow.update(RainbowState.value == true)
 end
-refreshing = false
-end
-
-local function sethsv()
-colorstate:set(Color3.fromHSV(h, s, v))
-refresh()
+Refreshing = false
 end
 
-local function dragarea(area, onpointer)
-area.InputBegan:Connect(function(input)
-if not widgets.isClick(input) then
+local function SetHSV()
+ColorState:set(Color3.fromHSV(H, S, V))
+Refresh()
+end
+
+local function DragArea(Area, OnPointer)
+Area.InputBegan:Connect(function(Input)
+if not Widgets.IsClick(Input) then
 return
 end
-onpointer(widgets.pointer(input))
-widgets.beginDrag(input, function(_delta, position)
-onpointer(position)
+OnPointer(Widgets.Pointer(Input))
+Widgets.BeginDrag(Input, function(Delta, Position)
+OnPointer(Position)
 end)
 end)
 end
-dragarea(brightness, function(pointer)
-local relative = (pointer - brightness.AbsolutePosition) / brightness.AbsoluteSize
-s = math.clamp(relative.X, 0, 1)
-v = 1 - math.clamp(relative.Y, 0, 1)
-sethsv()
+DragArea(Brightness, function(Pointer)
+local Relative = (Pointer - Brightness.AbsolutePosition) / Brightness.AbsoluteSize
+S = math.clamp(Relative.X, 0, 1)
+V = 1 - math.clamp(Relative.Y, 0, 1)
+SetHSV()
 end)
-dragarea(hue, function(pointer)
-h = math.clamp((pointer.X - hue.AbsolutePosition.X) / hue.AbsoluteSize.X, 0, 0.999)
-sethsv()
+DragArea(Hue, function(Pointer)
+H = math.clamp((Pointer.X - Hue.AbsolutePosition.X) / Hue.AbsoluteSize.X, 0, 0.999)
+SetHSV()
 end)
 
-
-local channels = { "R", "G", "B" }
-if usealpha and transparencystate then
-table.insert(channels, "A")
+local Channels = { "R", "G", "B" }
+if UseAlpha and TransparencyState then
+table.insert(Channels, "A")
 end
-for index, channel in channels do
-local _, content = screenline(body2, channel .. ":", 28, 3 + index)
-controls[channel] = internal._buildSliderEdit(content, {
+for Index, Channel in Channels do
+local v, Content = ScreenLine(Body, Channel .. ":", 28, 3 + Index)
+Controls[Channel] = Internal.BuildSliderEdit(Content, {
 size = UDim2.fromScale(1, 1),
 min = 0,
 max = 255,
 increment = 1,
 decimals = 0,
-onChange = function(value)
-if refreshing then
+OnChange = function(Value3)
+if Refreshing then
 return
 end
-if channel == "A" then
-transparencystate:set(1 - value / 255)
+if Channel == "A" then
+TransparencyState:set(1 - Value3 / 255)
 else
-local color = colorstate.value
-local r, g, b = math.round(color.R * 255), math.round(color.G * 255), math.round(color.B * 255)
-if channel == "R" then
-r = value
-elseif channel == "G" then
-g = value
+local Color = ColorState.value
+local R, G, B = math.round(Color.R * 255), math.round(Color.G * 255), math.round(Color.B * 255)
+if Channel == "R" then
+R = Value3
+elseif Channel == "G" then
+G = Value3
 else
-b = value
+B = Value3
 end
-colorstate:set(Color3.fromRGB(r, g, b))
+ColorState:set(Color3.fromRGB(R, G, B))
 end
-refresh()
+Refresh()
 end,
 })
 end
 
-local _, hexcontent = screenline(body2, "Hex:", 48, 8)
-controls.Hex = internal._buildTextBox(hexcontent, {
+local v, HexContent = ScreenLine(Body, "Hex:", 48, 8)
+Controls.Hex = Internal.BuildTextBox(HexContent, {
 size = UDim2.fromScale(1, 1),
-onSubmit = function(text)
-local ok, color = pcall(Color3.fromHex, text)
-if ok and color then
-colorstate:set(color)
+OnSubmit = function(Text2)
+local Ok, Color = pcall(Color3.fromHex, Text2)
+if Ok and Color then
+ColorState:set(Color)
 end
-refresh()
+Refresh()
 end,
 })
 
-if rainbowstate then
-local rainbowline = widgets.frame({ Name = "Rainbow", Size = UDim2.new(1, 0, 0, height), LayoutOrder = 9, Parent = body2 })
-widgets.label({ Size = UDim2.new(1, -height, 1, 0), Text = "Rainbow: ", TextXAlignment = Enum.TextXAlignment.Left, Parent = rainbowline })
-controls.Rainbow = internal._buildCheckbox(rainbowline, function()
-rainbowstate:set(not rainbowstate.value)
-refresh()
+if RainbowState then
+local RainbowLine = Widgets.Frame({ Name = "Rainbow", Size = UDim2.new(1, 0, 0, Height), LayoutOrder = 9, Parent = Body })
+Widgets.Label({ Size = UDim2.new(1, -Height, 1, 0), Text = "Rainbow: ", TextXAlignment = Enum.TextXAlignment.Left, Parent = RainbowLine })
+Controls.Rainbow = Internal.BuildCheckbox(RainbowLine, function()
+RainbowState:set(not RainbowState.value)
+Refresh()
 end)
-controls.Rainbow.Instance.AnchorPoint = Vector2.new(1, 0)
-controls.Rainbow.Instance.Position = UDim2.fromScale(1, 0)
+Controls.Rainbow.Instance.AnchorPoint = Vector2.new(1, 0)
+Controls.Rainbow.Instance.Position = UDim2.fromScale(1, 0)
 end
 
-local bottom2 = widgets.frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, height), LayoutOrder = 10, Parent = body2 })
-local back = internal._buildButton(bottom2, "Back", function()
-internal._popScreen()
+local Bottom = Widgets.Frame({ Name = "Bottom", Size = UDim2.new(1, 0, 0, Height), LayoutOrder = 10, Parent = Body })
+local Back = Internal.BuildButton(Bottom, "Back", function()
+Internal.PopScreen()
 end)
-back.Instance.Size = UDim2.new(1, -(height + 4), 1, 0)
-local reset = internal._buildButton(bottom2, "Reset", function()
-colorstate:reset()
-if transparencystate then
-transparencystate:reset()
+Back.Instance.Size = UDim2.new(1, -(Height + 4), 1, 0)
+local Reset2 = Internal.BuildButton(Bottom, "Reset", function()
+ColorState:reset()
+if TransparencyState then
+TransparencyState:reset()
 end
-if rainbowstate then
-rainbowstate:reset()
+if RainbowState then
+RainbowState:reset()
 end
-refresh()
-end, { width = height, tooltip = "Reset" })
-reset.Instance.AnchorPoint = Vector2.new(1, 0)
-reset.Instance.Position = UDim2.fromScale(1, 0)
-reset.Label.Font = Enum.Font.GothamBold
-internal._themed[reset.Label].Font = nil
+Refresh()
+end, { width = Height, tooltip = "Reset" })
+Reset2.Instance.AnchorPoint = Vector2.new(1, 0)
+Reset2.Instance.Position = UDim2.fromScale(1, 0)
+Reset2.Label.Font = Enum.Font.GothamBold
+Internal.Themed[Reset2.Label].Font = nil
 
-refresh()
-local disconnects = {
-colorstate:onChange(refresh),
+Refresh()
+local Disconnects = {
+ColorState:OnChange(Refresh),
 }
-if transparencystate then
-table.insert(disconnects, transparencystate:onChange(refresh))
+if TransparencyState then
+table.insert(Disconnects, TransparencyState:OnChange(Refresh))
 end
-internal._pushScreen(parts.Window, function()
-for _, disconnect in disconnects do
-disconnect()
+Internal.PushScreen(Parts.Window, function()
+for v, Disconnect in Disconnects do
+Disconnect()
 end
-parts.Window:Destroy()
+Parts.Window:Destroy()
 end)
 end
 
---[=[
-@class ColorPicker
-A setting row with a colour quad and an edit button which opens Meteor's colour screen (ColorSetting).
-
-```lua
-Meteor.ColorPicker({"Players Color", true}, {color = Meteor.State(Color3.new(1, 1, 1)), transparency = Meteor.State(0)})
-```
-
-hasState = true
-Arguments = { Text: string?, UseAlpha: boolean?, Tooltip: string? }
-State = { color: State<Color3>?, transparency: State<number>?, rainbow: State<boolean>? }
-Events = { colorChanged: () -> boolean }
-]=]
-internal.WidgetConstructor("ColorPicker", {
-hasState = true,
-hasChildren = false,
+Internal.WidgetConstructor("ColorPicker", {
+HasState = true,
+HasChildren = false,
 Args = { Text = 1, UseAlpha = 2, Tooltip = 3 },
 Events = {
-colorChanged = events.tick("lastColorChangedTick"),
+ColorChanged = Events.tick("lastColorChangedTick"),
 },
-Generate = function(widget)
-local config = widget.Config
-local height = rowheight(config)
-local row = internal._settingRow(widget, { inlineWidth = height * 2 + 6 })
-local layout = widgets.UIListLayout(row.Content, Enum.FillDirection.Horizontal, 4)
-layout.VerticalAlignment = Enum.VerticalAlignment.Center
-widget._quad = internal._buildQuad(row.Content, height - 6)
-local edit = internal._buildButton(row.Content, "Edit", function()
-local state = widget.state
-internal._openColorScreen(widget.arguments.Text or "Color", state.color, state.transparency, state.rainbow, widget.arguments.UseAlpha == true)
+Generate = function(Widget)
+local Config = Widget.Config
+local Height = RowHeight(Config)
+local Row2 = Internal.SettingRow(Widget, { InlineWidth = Height * 2 + 6 })
+local Layout = Widgets.UIListLayout(Row2.Content, Enum.FillDirection.Horizontal, 4)
+Layout.VerticalAlignment = Enum.VerticalAlignment.Center
+Widget._quad = Internal.BuildQuad(Row2.Content, Height - 6)
+local Edit = Internal.BuildButton(Row2.Content, "Edit", function()
+local State = Widget.state
+Internal.OpenColorScreen(Widget.arguments.Text or "Color", State.color, State.transparency, State.rainbow, Widget.arguments.UseAlpha == true)
 end, { width = 38, tooltip = "Edit" })
-edit.Label.Font = Enum.Font.GothamBold
-internal._themed[edit.Label].Font = nil
-edit.Instance.LayoutOrder = 2
-return row.Instance
+Edit.Label.Font = Enum.Font.GothamBold
+Internal.Themed[Edit.Label].Font = nil
+Edit.Instance.LayoutOrder = 2
+return Row2.Instance
 end,
-Update = function(widget)
-widget._row.setLabel(widget.arguments.Text)
+Update = function(Widget)
+Widget._row.SetLabel(Widget.arguments.Text)
 end,
-GenerateState = function(widget)
-internal._defaultStates(widget, { color = Color3.new(1, 1, 1), transparency = 0, rainbow = false })
-internal._rainbowPairs[widget.state.color] = widget.state.rainbow
+GenerateState = function(Widget)
+Internal.DefaultStates(Widget, { color = Color3.new(1, 1, 1), transparency = 0, rainbow = false })
+Internal.RainbowPairs[Widget.state.color] = Widget.state.rainbow
 end,
-UpdateState = function(widget)
-local color = widget.state.color.value
-if widget._lastColor ~= nil and widget._lastColor ~= color then
-markchanged(widget, "lastColorChangedTick")
+UpdateState = function(Widget)
+local Color = Widget.state.color.value
+if Widget._lastColor ~= nil and Widget._lastColor ~= Color then
+MarkChanged(Widget, "lastColorChangedTick")
 end
-widget._lastColor = color
-widget._quad.BackgroundColor3 = color
-widget._quad.BackgroundTransparency = if widget.arguments.UseAlpha then widget.state.transparency.value else 0
+Widget._lastColor = Color
+Widget._quad.BackgroundColor3 = Color
+Widget._quad.BackgroundTransparency = if Widget.arguments.UseAlpha then Widget.state.transparency.value else 0
 end,
-Discard = internal._discardRow,
-ConfigPaths = function(widget)
-local scope = internal._scopeOf(widget)
-local text = widget.arguments.Text
-if scope == nil or text == nil then
+Discard = Internal.DiscardRow,
+ConfigPaths = function(Widget)
+local Scope = Internal.ScopeOf(Widget)
+local Text2 = Widget.arguments.Text
+if Scope == nil or Text2 == nil then
 return nil
 end
-local path = scope .. "." .. text
-return { color = path, transparency = path .. ".@Alpha", rainbow = path .. ".@Rainbow" }
+local Path = Scope .. "." .. Text2
+return { color = Path, transparency = Path .. ".@Alpha", rainbow = Path .. ".@Rainbow" }
 end,
 })
 
+function Internal.OpenListScreen(Title2, Options2, SelectedState)
+local Config = Internal.RootConfig
+local Height = RowHeight(Config)
+local Parts = Internal.WindowFrame(Title2, 560, { Triangle = false, MaxHeight = Internal.MaxWindowHeight(40) })
+local Body = Parts.Body
+local Filter = ""
 
+local FilterBox = Internal.BuildTextBox(Body, { placeholder = "Search...", LayoutOrder = 1 })
 
-
-function internal._openListScreen(title, options, selectedstate)
-local config = internal._rootConfig
-local height = rowheight(config)
-local parts = internal._windowFrame(title, 560, { Triangle = false, MaxHeight = internal._maxWindowHeight(40) })
-local body2 = parts.Body
-local filter = ""
-
-local filterbox = internal._buildTextBox(body2, { placeholder = "Search...", layoutOrder = 1 })
-
-local columns = widgets.frame({ Name = "Columns", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = body2 })
-local function column(position)
-local column2 = widgets.new("ScrollingFrame", {
-Position = position,
+local Columns = Widgets.Frame({ Name = "Columns", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = Body })
+local function Column2(Position)
+local Column = Widgets.New("ScrollingFrame", {
+Position = Position,
 Size = UDim2.new(0.5, -4, 0, 0),
 AutomaticSize = Enum.AutomaticSize.Y,
 AutomaticCanvasSize = Enum.AutomaticSize.Y,
@@ -4443,2419 +3875,2020 @@ ScrollBarThickness = 3,
 BackgroundTransparency = 1,
 BorderSizePixel = 0,
 ElasticBehavior = Enum.ElasticBehavior.Never,
-Parent = columns,
+Parent = Columns,
 })
-widgets.new("UISizeConstraint", { MaxSize = Vector2.new(math.huge, internal._maxWindowHeight(200)), Parent = column2 })
-widgets.UIListLayout(column2, Enum.FillDirection.Vertical, 2)
-return column2
+Widgets.New("UISizeConstraint", { MaxSize = Vector2.new(math.huge, Internal.MaxWindowHeight(200)), Parent = Column })
+Widgets.UIListLayout(Column, Enum.FillDirection.Vertical, 2)
+return Column
 end
-local available = column(UDim2.new())
-local selected2 = column(UDim2.new(0.5, 4, 0, 0))
-local divider = widgets.frame({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundTransparency = 0, Parent = columns })
-internal._theme(divider, { BackgroundColor3 = "SeparatorCenterColor", BackgroundTransparency = "SeparatorEdgesTransparency" })
+local Available = Column2(UDim2.new())
+local Selected = Column2(UDim2.new(0.5, 4, 0, 0))
+local Divider = Widgets.Frame({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0, 1, 1, 0), BackgroundTransparency = 0, Parent = Columns })
+Internal.Theme(Divider, { BackgroundColor3 = "SeparatorCenterColor", BackgroundTransparency = "SeparatorEdgesTransparency" })
 
-local function rebuild()
-for _, column in { available, selected2 } do
-for _, child in column:GetChildren() do
-if child:IsA("GuiObject") then
-child:Destroy()
+local function Rebuild()
+for v, Column2 in { Available, Selected } do
+for v, Child in Column2:GetChildren() do
+if Child:IsA("GuiObject") then
+Child:Destroy()
 end
 end
 end
-local selectedset = {}
-for _, value in selectedstate.value do
-selectedset[value] = true
+local SelectedSet = {}
+for v, Value3 in SelectedState.value do
+SelectedSet[Value3] = true
 end
-local lowerfilter = string.lower(filter)
-for index, option in options do
-local name = tostring(option)
-if lowerfilter == "" or string.find(string.lower(name), lowerfilter, 1, true) then
-local isselected = selectedset[option] == true
-local line2 = widgets.frame({ Size = UDim2.new(1, -6, 0, height), LayoutOrder = index, Parent = if isselected then selected2 else available })
-widgets.label({ Size = UDim2.new(1, -height, 1, 0), Text = name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = line2 })
-local button = internal._buildPlusMinus(line2, if isselected then "Minus" else "Plus", function()
-local newselection = {}
-for _, value in selectedstate.value do
-if value ~= option then
-table.insert(newselection, value)
+local LowerFilter = string.lower(Filter)
+for Index, Option in Options2 do
+local Name = tostring(Option)
+if LowerFilter == "" or string.find(string.lower(Name), LowerFilter, 1, true) then
+local IsSelected = SelectedSet[Option] == true
+local Line = Widgets.Frame({ Size = UDim2.new(1, -6, 0, Height), LayoutOrder = Index, Parent = if IsSelected then Selected else Available })
+Widgets.Label({ Size = UDim2.new(1, -Height, 1, 0), Text = Name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = Line })
+local Button2 = Internal.BuildPlusMinus(Line, if IsSelected then "Minus" else "Plus", function()
+local NewSelection = {}
+for v, Value3 in SelectedState.value do
+if Value3 ~= Option then
+table.insert(NewSelection, Value3)
 end
 end
-if not isselected then
-table.insert(newselection, option)
+if not IsSelected then
+table.insert(NewSelection, Option)
 end
-selectedstate:set(newselection)
+SelectedState:set(NewSelection)
 end)
-button.AnchorPoint = Vector2.new(1, 0)
-button.Position = UDim2.fromScale(1, 0)
+Button2.AnchorPoint = Vector2.new(1, 0)
+Button2.Position = UDim2.fromScale(1, 0)
 end
 end
 end
 
-filterbox.TextBox:GetPropertyChangedSignal("Text"):Connect(function()
-filter = filterbox.TextBox.Text
-rebuild()
+FilterBox.TextBox:GetPropertyChangedSignal("Text"):Connect(function()
+Filter = FilterBox.TextBox.Text
+Rebuild()
 end)
 
-local back = internal._buildButton(body2, "Back", function()
-internal._popScreen()
-end, { layoutOrder = 3 })
-back.Instance.LayoutOrder = 3
+local Back = Internal.BuildButton(Body, "Back", function()
+Internal.PopScreen()
+end, { LayoutOrder = 3 })
+Back.Instance.LayoutOrder = 3
 
-rebuild()
-local disconnect = selectedstate:onChange(rebuild)
-internal._pushScreen(parts.Window, function()
-disconnect()
-parts.Window:Destroy()
+Rebuild()
+local Disconnect = SelectedState:OnChange(Rebuild)
+Internal.PushScreen(Parts.Window, function()
+Disconnect()
+Parts.Window:Destroy()
 end)
 end
 
---[=[
-@class List
-A setting row with a "Select" button which opens a list editor (EntityTypeListSetting, BlockListSetting, ...).
-
-```lua
-Meteor.List({"Entities", {"Player", "Zombie", "Skeleton"}}, {selected = Meteor.State({"Player"})})
-```
-
-hasState = true
-Arguments = { Text: string?, Options: {string}, Tooltip: string? }
-State = { selected: State<{string}>? }
-Events = { selectionChanged: () -> boolean }
-]=]
-internal.WidgetConstructor("List", {
-hasState = true,
-hasChildren = false,
+Internal.WidgetConstructor("List", {
+HasState = true,
+HasChildren = false,
 Args = { Text = 1, Options = 2, Tooltip = 3 },
 Events = {
-selectionChanged = events.tick("lastSelectionChangedTick"),
+SelectionChanged = Events.tick("lastSelectionChangedTick"),
 },
-Generate = function(widget)
-local row = internal._settingRow(widget, { inlineWidth = 150 })
-local layout = widgets.UIListLayout(row.Content, Enum.FillDirection.Horizontal, 6)
-layout.VerticalAlignment = Enum.VerticalAlignment.Center
-internal._buildButton(row.Content, "Select", function()
-internal._openListScreen(widget.arguments.Text or "Select", widget.arguments.Options or {}, widget.state.selected)
+Generate = function(Widget)
+local Row2 = Internal.SettingRow(Widget, { InlineWidth = 150 })
+local Layout = Widgets.UIListLayout(Row2.Content, Enum.FillDirection.Horizontal, 6)
+Layout.VerticalAlignment = Enum.VerticalAlignment.Center
+Internal.BuildButton(Row2.Content, "Select", function()
+Internal.OpenListScreen(Widget.arguments.Text or "Select", Widget.arguments.Options or {}, Widget.state.selected)
 end, { inline = true })
-local count = widgets.label({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = row.Content })
-internal._theme(count, { TextColor3 = "TextSecondaryColor" })
-widget._count = count
-return row.Instance
+local Count = Widgets.Label({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = Row2.Content })
+Internal.Theme(Count, { TextColor3 = "TextSecondaryColor" })
+Widget._count = Count
+return Row2.Instance
 end,
-Update = function(widget)
-widget._row.setLabel(widget.arguments.Text)
+Update = function(Widget)
+Widget._row.SetLabel(Widget.arguments.Text)
 end,
-GenerateState = function(widget)
-internal._defaultStates(widget, { selected = {} })
+GenerateState = function(Widget)
+Internal.DefaultStates(Widget, { selected = {} })
 end,
-UpdateState = function(widget)
-local selected = widget.state.selected.value
-if widget._lastSelected ~= nil and widget._lastSelected ~= selected then
-markchanged(widget, "lastSelectionChangedTick")
+UpdateState = function(Widget)
+local Selected2 = Widget.state.selected.value
+if Widget._lastSelected ~= nil and Widget._lastSelected ~= Selected2 then
+MarkChanged(Widget, "lastSelectionChangedTick")
 end
-widget._lastSelected = selected
-widget._count.Text = `{#selected} selected`
+Widget._lastSelected = Selected2
+Widget._count.Text = `{#Selected2} selected`
 end,
-Discard = internal._discardRow,
-ConfigPaths = settingconfigpaths("selected"),
+Discard = Internal.DiscardRow,
+ConfigPaths = SettingConfigPaths("selected"),
 })
 
---[=[
-@within Meteor
-@function IsSelected
-@param state State<{string}>
-@param value string
-@return boolean
-
-Helper for List states.
-]=]
-function meteor.IsSelected(state, value)
-return table.find(state.value, value) ~= nil
+function Meteor.IsSelected(State, Value3)
+return table.find(State.value, Value3) ~= nil
 end
 
+Internal.CreateCounter = 0
+Internal.ModulesVersion = 0
+Internal.FavoritesDirty = true
+Internal.AutoPlaceDirty = false
 
-
-
-
-
-
-internal._createCounter = 0
-internal._modulesVersion = 0
-internal._favoritesDirty = true
-internal._autoPlaceDirty = false
-
-local function nextcreateorder()
-internal._createCounter += 1
-return internal._createCounter
+local function NextCreateOrder()
+Internal.CreateCounter += 1
+return Internal.CreateCounter
 end
 
-
-
-function internal._scopeOf(widget)
-local groups = nil
-local parent = widget.parentWidget
-while parent ~= nil do
-if parent.type == "Group" and parent.arguments.Text then
-groups = if groups then parent.arguments.Text .. "." .. groups else parent.arguments.Text
-elseif parent.type == "Module" then
-return if groups then parent._title .. "." .. groups else parent._title
-elseif parent.type == "Window" then
-return if groups then parent.arguments.Title .. "." .. groups else parent.arguments.Title
+function Internal.ScopeOf(Widget)
+local Groups = nil
+local Parent = Widget.ParentWidget
+while Parent ~= nil do
+if Parent.type == "Group" and Parent.arguments.Text then
+Groups = if Groups then Parent.arguments.Text .. "." .. Groups else Parent.arguments.Text
+elseif Parent.type == "Module" then
+return if Groups then Parent._title .. "." .. Groups else Parent._title
+elseif Parent.type == "Window" then
+return if Groups then Parent.arguments.Title .. "." .. Groups else Parent.arguments.Title
 end
-parent = parent.parentWidget
+Parent = Parent.ParentWidget
 end
 return nil
 end
 
-local function windowconfigpaths(widget)
-local title = widget._windowId
-if title == nil then
+local function WindowConfigPaths(Widget)
+local Title2 = Widget._windowId
+if Title2 == nil then
 return nil
 end
 return {
-position = "@Window." .. title .. ".Position",
-isOpened = "@Window." .. title .. ".Expanded",
+position = "@Window." .. Title2 .. ".Position",
+IsOpened = "@Window." .. Title2 .. ".Expanded",
 }
 end
 
-local function clampwindow(widget, position)
-local scale = widgets.scale()
-local gui = internal._layers.Gui
-local guisize = gui.AbsoluteSize / scale
-if guisize.X <= 0 then
-local camera = workspace.CurrentCamera
-guisize = (if camera then camera.ViewportSize else Vector2.new(1280, 720)) / scale
+local function ClampWindow(Widget, Position)
+local Scale = Widgets.Scale()
+local Gui2 = Internal.Layers.Gui
+local GuiSize = Gui2.AbsoluteSize / Scale
+if GuiSize.X <= 0 then
+local Camera = workspace.CurrentCamera
+GuiSize = (if Camera then Camera.ViewportSize else Vector2.new(1280, 720)) / Scale
 end
-local width = widget._width or 150
-local headerheight = widget._parts.headerHeight
-return Vector2.new(math.clamp(position.X, 0, math.max(0, guisize.X - width)), math.clamp(position.Y, 0, math.max(0, guisize.Y - headerheight)))
+local Width = Widget._width or 150
+local HeaderHeight = Widget._parts.HeaderHeight
+return Vector2.new(math.clamp(Position.X, 0, math.max(0, GuiSize.X - Width)), math.clamp(Position.Y, 0, math.max(0, GuiSize.Y - HeaderHeight)))
 end
 
-local function applywindowposition(widget)
-local window2 = widget._parts.Window
-if widget._centered and widget.state.position.value == nil then
-window2.AnchorPoint = Vector2.new(0.5, 0.5)
-window2.Position = UDim2.fromScale(0.5, 0.5)
+local function ApplyWindowPosition(Widget)
+local Window = Widget._parts.Window
+if Widget._centered and Widget.state.position.value == nil then
+Window.AnchorPoint = Vector2.new(0.5, 0.5)
+Window.Position = UDim2.fromScale(0.5, 0.5)
 return
 end
-window2.AnchorPoint = Vector2.new(0, 0)
-local position = widget.state.position.value or widget._position
-if position then
-position = clampwindow(widget, position)
-widget._position = position
-window2.Position = UDim2.fromOffset(position.X, position.Y)
+Window.AnchorPoint = Vector2.new(0, 0)
+local Position = Widget.state.position.value or Widget._position
+if Position then
+Position = ClampWindow(Widget, Position)
+Widget._position = Position
+Window.Position = UDim2.fromOffset(Position.X, Position.Y)
 end
 end
 
-local function applywindowexpanded(widget, animate)
-local expanded = widget.state.isOpened.value ~= false
-local parts = widget._parts
-parts.Body.Visible = expanded
+local function ApplyWindowExpanded(Widget, Animate)
+local Expanded = Widget.state.IsOpened.value ~= false
+local Parts = Widget._parts
+Parts.Body.Visible = Expanded
 
-local rotation = if expanded then 90 else 0
-if animate then
-widgets.tween(parts.Triangle, 1 / 14, { Rotation = rotation }, Enum.EasingStyle.Linear)
+local Rotation = if Expanded then 90 else 0
+if Animate then
+Widgets.Tween(Parts.Triangle, 1 / 14, { Rotation = Rotation }, Enum.EasingStyle.Linear)
 else
-parts.Triangle.Rotation = rotation
+Parts.Triangle.Rotation = Rotation
 end
-if widget._lastExpanded ~= nil and widget._lastExpanded ~= expanded then
-markchanged(widget, if expanded then "lastOpenedTick" else "lastClosedTick")
+if Widget._lastExpanded ~= nil and Widget._lastExpanded ~= Expanded then
+MarkChanged(Widget, if Expanded then "lastOpenedTick" else "lastClosedTick")
 end
-widget._lastExpanded = expanded
+Widget._lastExpanded = Expanded
 end
 
-
-local function setupwindowbehaviour(widget)
-local parts = widget._parts
-local header = parts.Header
-local function toggle()
-local state = widget.state.isOpened
-state:set(state.value == false)
+local function SetupWindowBehaviour(Widget)
+local Parts = Widget._parts
+local Header = Parts.Header
+local function Toggle()
+local State = Widget.state.IsOpened
+State:set(State.value == false)
 end
-widgets.connect(widget, header.InputBegan, function(input)
-if input.UserInputType == Enum.UserInputType.MouseButton2 then
-toggle()
+Widgets.Connect(Widget, Header.InputBegan, function(Input)
+if Input.UserInputType == Enum.UserInputType.MouseButton2 then
+Toggle()
 return
 end
-if not widgets.isClick(input) then
+if not Widgets.IsClick(Input) then
 return
 end
-parts.Window.ZIndex = internal._nextZ()
-local absolute = parts.Window.AbsolutePosition
-local start = widgets.toLocal(absolute)
-local dragged = false
-widgets.beginDrag(input, function(delta)
-if widget._centered or widget.lastCycleTick == -1 then
+Parts.Window.ZIndex = Internal.NextZ()
+local Absolute = Parts.Window.AbsolutePosition
+local Start = Widgets.ToLocal(Absolute)
+local Dragged = false
+Widgets.BeginDrag(Input, function(Delta2)
+if Widget._centered or Widget.LastCycleTick == -1 then
 return
 end
-if delta.Magnitude > 3 then
-dragged = true
+if Delta2.Magnitude > 3 then
+Dragged = true
 end
-if dragged then
-local position = clampwindow(widget, start + delta / widgets.scale())
-widget._position = position
-parts.Window.AnchorPoint = Vector2.new(0, 0)
-parts.Window.Position = UDim2.fromOffset(position.X, position.Y)
+if Dragged then
+local Position = ClampWindow(Widget, Start + Delta2 / Widgets.Scale())
+Widget._position = Position
+Parts.Window.AnchorPoint = Vector2.new(0, 0)
+Parts.Window.Position = UDim2.fromOffset(Position.X, Position.Y)
 end
 end, function()
-if widget.lastCycleTick == -1 then
+if Widget.LastCycleTick == -1 then
 return
 end
-if dragged then
-widget.state.position:set(widget._position)
+if Dragged then
+Widget.state.position:set(Widget._position)
 else
-toggle()
+Toggle()
 end
 end)
 end)
 end
 
-local function windowgeneratestate(widget)
-internal._defaultStates(widget, { isOpened = true, position = widget.arguments.Position or false })
+local function WindowGenerateState(Widget)
+Internal.DefaultStates(Widget, { IsOpened = true, position = Widget.arguments.Position or false })
 
-if widget.state.position.value == false then
-widget.state.position.value = nil
-widget.state.position.default = nil
+if Widget.state.position.value == false then
+Widget.state.position.value = nil
+Widget.state.position.default = nil
 end
-end
-
-local function windowupdatestate(widget)
-if widget.state.position.value == nil and not widget._centered then
-internal._autoPlaceDirty = true
-end
-applywindowposition(widget)
-applywindowexpanded(widget, widget._lastExpanded ~= nil)
 end
 
-local function windowdiscard(widget)
-widget._parts.Window:Destroy()
-internal._dirtyWindows[widget] = nil
+local function WindowUpdateState(Widget)
+if Widget.state.position.value == nil and not Widget._centered then
+Internal.AutoPlaceDirty = true
+end
+ApplyWindowPosition(Widget)
+ApplyWindowExpanded(Widget, Widget._lastExpanded ~= nil)
 end
 
-local windowevents = {
-opened = events.tick("lastOpenedTick"),
-closed = events.tick("lastClosedTick"),
-hovered = events.hover(function(widget)
-return widget._parts.Window
+local function WindowDiscard(Widget)
+Widget._parts.Window:Destroy()
+Internal.DirtyWindows[Widget] = nil
+end
+
+local WindowEvents = {
+opened = Events.tick("lastOpenedTick"),
+closed = Events.tick("lastClosedTick"),
+hovered = Events.hover(function(Widget)
+return Widget._parts.Window
 end),
 }
 
---[=[
-@class Window
-A Meteor window (WMeteorWindow). Category windows in the Modules tab are windows; so is the single centred
-window of the Config / GUI / HUD / Friends / Profiles tabs.
-
-Without `Width` the window sizes itself to its widest module, like Meteor's category windows.
-Without `Position` it is laid out left to right next to the other windows (ModulesScreen.WCategoryController).
-
-```lua
-Meteor.Window({"Combat", nil, nil, "C"})
-Meteor.Module({"Kill Aura"}) Meteor.End()
-Meteor.End()
-
-Meteor.Window({"Config", 460, nil, nil, true}) -- centred settings window
-...
-Meteor.End()
-```
-
-hasChildren = true
-hasState = true
-Arguments = {
-Title: string,
-Width: number?,
-Position: Vector2?, -- default position
-Icon: string?, -- shown when "Category Icons" is on
-Centered: boolean?,
-MaxHeight: number?,
-NoPadding: boolean?, -- category windows have no padding or spacing
-}
-State = { isOpened: State<boolean>?, position: State<Vector2?>? }
-Events = { opened: () -> boolean, closed: () -> boolean, hovered: () -> boolean }
-]=]
-internal.WidgetConstructor("Window", {
-hasState = true,
-hasChildren = true,
+Internal.WidgetConstructor("Window", {
+HasState = true,
+HasChildren = true,
 Args = { Title = 1, Width = 2, Position = 3, Icon = 4, Centered = 5, MaxHeight = 6, NoPadding = 7, Padding = 8 },
-Events = windowevents,
-Generate = function(widget)
-local arguments = widget.arguments
-local config = widget.Config
-local nopadding = arguments.NoPadding
-if nopadding == nil then
-nopadding = arguments.Width == nil and not arguments.Centered
+Events = WindowEvents,
+Generate = function(Widget)
+local Arguments = Widget.arguments
+local Config = Widget.Config
+local NoPadding = Arguments.NoPadding
+if NoPadding == nil then
+NoPadding = Arguments.Width == nil and not Arguments.Centered
 end
-widget._noPadding = nopadding
-widget._centered = arguments.Centered == true
-widget._width = arguments.Width or config.CategoryMinWidth
-widget._rowWidths = {}
-widget._windowId = arguments.Title
-widget._createOrder = nextcreateorder()
-widget._isWindow = true
-local parts = internal._windowFrame(arguments.Title or "", widget._width, {
-Padding = if nopadding then 0 else arguments.Padding,
-Spacing = if nopadding then 0 else nil,
-ScrollBar = not nopadding,
-Icon = arguments.Icon,
-MaxHeight = arguments.MaxHeight or internal._maxWindowHeight(if widget._centered then 60 else 80),
+Widget._noPadding = NoPadding
+Widget._centered = Arguments.Centered == true
+Widget._width = Arguments.Width or Config.CategoryMinWidth
+Widget._rowWidths = {}
+Widget._windowId = Arguments.Title
+Widget._createOrder = NextCreateOrder()
+Widget._isWindow = true
+local Parts = Internal.WindowFrame(Arguments.Title or "", Widget._width, {
+Padding = if NoPadding then 0 else Arguments.Padding,
+Spacing = if NoPadding then 0 else nil,
+ScrollBar = not NoPadding,
+Icon = Arguments.Icon,
+MaxHeight = Arguments.MaxHeight or Internal.MaxWindowHeight(if Widget._centered then 60 else 80),
 })
-widget._parts = parts
-parts.Window.ZIndex = internal._nextZ()
-setupwindowbehaviour(widget)
-return parts.Window
+Widget._parts = Parts
+Parts.Window.ZIndex = Internal.NextZ()
+SetupWindowBehaviour(Widget)
+return Parts.Window
 end,
-Update = function(widget)
-local arguments = widget.arguments
-local config = internal._rootConfig
-local parts = widget._parts
-parts.Title.Text = arguments.Title or ""
-local showicon = config.CategoryIcons and arguments.Icon ~= nil and arguments.Icon ~= ""
-parts.Icon.Text = arguments.Icon or ""
-parts.Icon.Visible = showicon
-if arguments.Width then
-widget._width = arguments.Width
-parts.Window.Size = UDim2.fromOffset(arguments.Width, 0)
+Update = function(Widget)
+local Arguments = Widget.arguments
+local Config = Internal.RootConfig
+local Parts = Widget._parts
+Parts.Title.Text = Arguments.Title or ""
+local ShowIcon = Config.CategoryIcons and Arguments.Icon ~= nil and Arguments.Icon ~= ""
+Parts.Icon.Text = Arguments.Icon or ""
+Parts.Icon.Visible = ShowIcon
+if Arguments.Width then
+Widget._width = Arguments.Width
+Parts.Window.Size = UDim2.fromOffset(Arguments.Width, 0)
 else
-internal._dirtyWindows[widget] = true
+Internal.DirtyWindows[Widget] = true
 end
-if arguments.MaxHeight then
-parts.SizeConstraint.MaxSize = Vector2.new(math.huge, arguments.MaxHeight)
+if Arguments.MaxHeight then
+Parts.SizeConstraint.MaxSize = Vector2.new(math.huge, Arguments.MaxHeight)
 end
 end,
-GenerateState = windowgeneratestate,
-UpdateState = windowupdatestate,
-ChildAdded = function(widget)
-return widget._parts.Body
+GenerateState = WindowGenerateState,
+UpdateState = WindowUpdateState,
+ChildAdded = function(Widget)
+return Widget._parts.Body
 end,
-Discard = windowdiscard,
-ConfigPaths = windowconfigpaths,
+Discard = WindowDiscard,
+ConfigPaths = WindowConfigPaths,
 })
 
+table.insert(Internal.PostCycleCallbacks, function()
+local Scale = Widgets.Scale()
+for Widget in Internal.DirtyWindows do
+Internal.DirtyWindows[Widget] = nil
+if Widget.LastCycleTick ~= -1 and Widget.arguments.Width == nil then
+local Config = Internal.RootConfig
+local Width = Config.CategoryMinWidth
+for v, RowWidth in Widget._rowWidths do
+Width = math.max(Width, RowWidth)
+end
+if Widget._parts.Icon.Visible then
+Width += Widget._parts.HeaderHeight
+end
+Width += Widget._parts.HeaderHeight
+if Width ~= Widget._width or Widget._parts.Window.Size.X.Offset ~= Width then
+Widget._width = Width
+Widget._parts.Window.Size = UDim2.fromOffset(Width, 0)
+Internal.AutoPlaceDirty = true
+end
+end
+end
 
-table.insert(internal._postCycleCallbacks, function()
-local scale = widgets.scale()
-for widget in internal._dirtyWindows do
-internal._dirtyWindows[widget] = nil
-if widget.lastCycleTick ~= -1 and widget.arguments.Width == nil then
-local config = internal._rootConfig
-local width = config.CategoryMinWidth
-for _, rowwidth in widget._rowWidths do
-width = math.max(width, rowwidth)
-end
-if widget._parts.Icon.Visible then
-width += widget._parts.headerHeight
-end
-width += widget._parts.headerHeight
-if width ~= widget._width or widget._parts.Window.Size.X.Offset ~= width then
-widget._width = width
-widget._parts.Window.Size = UDim2.fromOffset(width, 0)
-internal._autoPlaceDirty = true
-end
-end
-end
-
-if not internal._autoPlaceDirty then
+if not Internal.AutoPlaceDirty then
 return
 end
-internal._autoPlaceDirty = false
-local groups = {}
-for _, widget in internal._VDOM do
-if widget._isWindow and not widget._centered and widget.lastCycleTick ~= -1 then
-local parent = widget._parts.Window.Parent
-if parent then
-groups[parent] = groups[parent] or {}
-table.insert(groups[parent], widget)
+Internal.AutoPlaceDirty = false
+local Groups = {}
+for v, Widget in Internal.VDOM do
+if Widget._isWindow and not Widget._centered and Widget.LastCycleTick ~= -1 then
+local Parent = Widget._parts.Window.Parent
+if Parent then
+Groups[Parent] = Groups[Parent] or {}
+table.insert(Groups[Parent], Widget)
 end
 end
 end
-local guisize = internal._layers.Gui.AbsoluteSize / scale
-if guisize.X <= 0 then
-local camera = workspace.CurrentCamera
-guisize = (if camera then camera.ViewportSize else Vector2.new(1280, 720)) / scale
+local GuiSize = Internal.Layers.Gui.AbsoluteSize / Scale
+if GuiSize.X <= 0 then
+local Camera = workspace.CurrentCamera
+GuiSize = (if Camera then Camera.ViewportSize else Vector2.new(1280, 720)) / Scale
 end
-local topbarheight = math.max(internal._layers.TopBar.AbsoluteSize.Y / scale, rowheight(internal._rootConfig))
-for _, list in groups do
-table.sort(list, function(a, b)
-return a._createOrder < b._createOrder
+local TopBarHeight = math.max(Internal.Layers.TopBar.AbsoluteSize.Y / Scale, RowHeight(Internal.RootConfig))
+for v, List in Groups do
+table.sort(List, function(A, B)
+return A._createOrder < B._createOrder
 end)
-local pad = 4
-local x, y = pad, topbarheight + pad
-for _, widget in list do
-local width = widget._width or 150
-if x + width > guisize.X then
-x = pad
-y += 40
+local Pad = 4
+local X, Y = Pad, TopBarHeight + Pad
+for v, Widget in List do
+local Width = Widget._width or 150
+if X + Width > GuiSize.X then
+X = Pad
+Y += 40
 end
-if widget.state.position.value == nil then
-widget._position = Vector2.new(x, y)
-widget._parts.Window.Position = UDim2.fromOffset(x, y)
+if Widget.state.position.value == nil then
+Widget._position = Vector2.new(X, Y)
+Widget._parts.Window.Position = UDim2.fromOffset(X, Y)
 end
-x += width + pad
+X += Width + Pad
 end
 end
 end)
 
---[=[
-@class Tab
-A tab of the top bar (WMeteorTopBar). Only the selected tab's windows are shown.
-The first tab declared is selected when the GUI opens for the first time.
-
-```lua
-Meteor.Tab({"Modules"})
-Meteor.Window({"Combat"}) ... Meteor.End()
-Meteor.Text({"Left click - Toggle module"}) -- non-window widgets are listed in the bottom left
-Meteor.End()
-```
-
-hasChildren = true
-Arguments = { Text: string }
-Events = { selected: () -> boolean, unselected: () -> boolean, isSelected: () -> boolean }
-]=]
-internal.WidgetConstructor("Tab", {
-hasState = true,
-hasChildren = true,
+Internal.WidgetConstructor("Tab", {
+HasState = true,
+HasChildren = true,
 Args = { Text = 1 },
 Events = {
-selected = events.tick("lastSelectedTick"),
-unselected = events.tick("lastUnselectedTick"),
-isSelected = {
+selected = Events.tick("lastSelectedTick"),
+unselected = Events.tick("lastUnselectedTick"),
+IsSelected = {
 Init = function() end,
-Get = function(widget)
-return internal._selectedTab.value == widget.arguments.Text
+Get = function(Widget)
+return Internal.SelectedTab.value == Widget.arguments.Text
 end,
 },
 },
-Generate = function(widget)
-local config = widget.Config
-widget._createOrder = nextcreateorder()
-local page = widgets.frame({ Name = "Tab", Size = UDim2.fromScale(1, 1), Visible = false })
-local loose = widgets.frame({
+Generate = function(Widget)
+local Config = Widget.Config
+Widget._createOrder = NextCreateOrder()
+local Page = Widgets.Frame({ Name = "Tab", Size = UDim2.fromScale(1, 1), Visible = false })
+local Loose = Widgets.Frame({
 Name = "Loose",
 AnchorPoint = Vector2.new(0, 1),
 Position = UDim2.new(0, 4, 1, -4),
 Size = UDim2.fromOffset(0, 0),
 AutomaticSize = Enum.AutomaticSize.XY,
-Parent = page,
+Parent = Page,
 })
-widgets.UIListLayout(loose, Enum.FillDirection.Vertical, 2)
-widget._loose = loose
+Widgets.UIListLayout(Loose, Enum.FillDirection.Vertical, 2)
+Widget._loose = Loose
 
-local pad = config.Pad + 2
-local button2 = widgets.button({
+local Pad = Config.Pad + 2
+local Button = Widgets.Button({
 Name = "TabButton",
-Size = UDim2.fromOffset(0, config.TextSize + pad * 2),
+Size = UDim2.fromOffset(0, Config.TextSize + Pad * 2),
 AutomaticSize = Enum.AutomaticSize.X,
 BackgroundTransparency = 0,
-LayoutOrder = widget._createOrder,
-Parent = internal._layers.TopBar,
+LayoutOrder = Widget._createOrder,
+Parent = Internal.Layers.TopBar,
 })
-internal._theme(button2, { BackgroundColor3 = "BackgroundColor", BackgroundTransparency = "BackgroundTransparency" })
-widgets.UIPadding(button2, pad, pad, 0, 0)
-local label2 = widgets.label({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, Parent = button2 })
-widget._tabButton = button2
-widget._tabLabel = label2
-local hovered, pressed = false, false
-local function paint()
-local c = internal._rootConfig
-local selected = internal._selectedTab.value == widget.arguments.Text
-button2.BackgroundColor3 = if pressed or selected then c.BackgroundPressedColor elseif hovered then c.BackgroundHoveredColor else c.BackgroundColor
+Internal.Theme(Button, { BackgroundColor3 = "BackgroundColor", BackgroundTransparency = "BackgroundTransparency" })
+Widgets.UIPadding(Button, Pad, Pad, 0, 0)
+local Label = Widgets.Label({ Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X, Parent = Button })
+Widget._tabButton = Button
+Widget._tabLabel = Label
+local Hovered, Pressed = false, false
+local function Paint()
+local C = Internal.RootConfig
+local Selected2 = Internal.SelectedTab.value == Widget.arguments.Text
+Button.BackgroundColor3 = if Pressed or Selected2 then C.BackgroundPressedColor elseif Hovered then C.BackgroundHoveredColor else C.BackgroundColor
 end
-widget._paint = paint
-widgets.pressable(widget, button2, function(ispressed, ishovered)
-pressed, hovered = ispressed, ishovered
-paint()
+Widget._paint = Paint
+Widgets.Pressable(Widget, Button, function(IsPressed, IsHovered)
+Pressed, Hovered = IsPressed, IsHovered
+Paint()
 end)
-widgets.connect(widget, button2.MouseButton1Click, function()
-internal._closePopup()
-internal._selectedTab:set(widget.arguments.Text)
+Widgets.Connect(Widget, Button.MouseButton1Click, function()
+Internal.ClosePopup()
+Internal.SelectedTab:set(Widget.arguments.Text)
 end)
-return page
+return Page
 end,
-Update = function(widget)
-widget._tabLabel.Text = widget.arguments.Text or ""
+Update = function(Widget)
+Widget._tabLabel.Text = Widget.arguments.Text or ""
 end,
-GenerateState = function(widget)
-local selectedtab = internal._selectedTab
-widget.state.selected = selectedtab
-selectedtab.ConnectedWidgets[widget.ID] = widget
-internal._tabs[widget.ID] = widget
-if selectedtab.value == nil then
-selectedtab.value = widget.arguments.Text
+GenerateState = function(Widget)
+local SelectedTab = Internal.SelectedTab
+Widget.state.selected = SelectedTab
+SelectedTab.ConnectedWidgets[Widget.ID] = Widget
+Internal.Tabs[Widget.ID] = Widget
+if SelectedTab.value == nil then
+SelectedTab.value = Widget.arguments.Text
 end
 end,
-UpdateState = function(widget)
-local selected = internal._selectedTab.value == widget.arguments.Text
-if widget._lastSelected ~= nil and widget._lastSelected ~= selected then
-markchanged(widget, if selected then "lastSelectedTick" else "lastUnselectedTick")
+UpdateState = function(Widget)
+local Selected2 = Internal.SelectedTab.value == Widget.arguments.Text
+if Widget._lastSelected ~= nil and Widget._lastSelected ~= Selected2 then
+MarkChanged(Widget, if Selected2 then "lastSelectedTick" else "lastUnselectedTick")
 end
-widget._lastSelected = selected
-widget.Instance.Visible = selected
-widget._paint()
+Widget._lastSelected = Selected2
+Widget.Instance.Visible = Selected2
+Widget._paint()
 end,
-ChildAdded = function(widget, childwidget)
-local childtype = childwidget.type
-if childtype == "Window" or childtype == "SearchWindow" or childtype == "FavoritesWindow" then
-return widget.Instance
+ChildAdded = function(Widget, ChildWidget)
+local ChildType = ChildWidget.type
+if ChildType == "Window" or ChildType == "SearchWindow" or ChildType == "FavoritesWindow" then
+return Widget.Instance
 end
-return widget._loose
+return Widget._loose
 end,
-Discard = function(widget)
-internal._tabs[widget.ID] = nil
-widget._tabButton:Destroy()
-widget.Instance:Destroy()
-if internal._selectedTab.value == widget.arguments.Text then
+Discard = function(Widget)
+Internal.Tabs[Widget.ID] = nil
+Widget._tabButton:Destroy()
+Widget.Instance:Destroy()
+if Internal.SelectedTab.value == Widget.arguments.Text then
 
-local first = nil
-for _, tab in internal._tabs do
-if first == nil or tab._createOrder < first._createOrder then
-first = tab
+local First = nil
+for v, Tab in Internal.Tabs do
+if First == nil or Tab._createOrder < First._createOrder then
+First = Tab
 end
 end
-internal._selectedTab.value = if first then first.arguments.Text else nil
-if first then
-internal._selectedTab:set(first.arguments.Text, true)
+Internal.SelectedTab.value = if First then First.arguments.Text else nil
+if First then
+Internal.SelectedTab:set(First.arguments.Text, true)
 end
 end
 end,
 })
 
---[=[
-@within Meteor
-@function SelectTab
-@param name string
-]=]
-function meteor.SelectTab(name)
-internal._selectedTab:set(name)
+function Meteor.SelectTab(Name)
+Internal.SelectedTab:set(Name)
 end
 
-
-
-
-
-function internal._buildModuleRow(modulewidget2, parent)
-local config = internal._config
-local height = rowheight(config)
-local pad = config.Pad
-local row2 = widgets.button({ Name = "Module", Size = UDim2.new(1, 0, 0, height), Parent = parent })
-local background2 = widgets.frame({ Name = "Background", Size = UDim2.fromScale(0, 1), BackgroundTransparency = 0, ZIndex = 1, Parent = row2 })
-internal._theme(background2, { BackgroundColor3 = "ModuleBackgroundColor" })
-local strip2 = widgets.frame({
+function Internal.BuildModuleRow(ModuleWidget2, Parent)
+local Config = Internal.Config
+local Height = RowHeight(Config)
+local Pad = Config.Pad
+local Row = Widgets.Button({ Name = "Module", Size = UDim2.new(1, 0, 0, Height), Parent = Parent })
+local Background = Widgets.Frame({ Name = "Background", Size = UDim2.fromScale(0, 1), BackgroundTransparency = 0, ZIndex = 1, Parent = Row })
+Internal.Theme(Background, { BackgroundColor3 = "ModuleBackgroundColor" })
+local Strip = Widgets.Frame({
 Name = "Strip",
 AnchorPoint = Vector2.new(0, 1),
 Position = UDim2.fromScale(0, 1),
 Size = UDim2.new(0, 2, 0, 0),
 BackgroundTransparency = 0,
 ZIndex = 2,
-Parent = row2,
+Parent = Row,
 })
-internal._theme(strip2, { BackgroundColor3 = "AccentColor" })
-local title2 = widgets.label({
+Internal.Theme(Strip, { BackgroundColor3 = "AccentColor" })
+local Title = Widgets.Label({
 Name = "Title",
-Position = UDim2.fromOffset(pad, 0),
-Size = UDim2.new(1, -pad * 2, 1, 0),
-Text = modulewidget2._title,
-TextXAlignment = Enum.TextXAlignment[config.ModuleAlignment] or Enum.TextXAlignment.Center,
+Position = UDim2.fromOffset(Pad, 0),
+Size = UDim2.new(1, -Pad * 2, 1, 0),
+Text = ModuleWidget2._title,
+TextXAlignment = Enum.TextXAlignment[Config.ModuleAlignment] or Enum.TextXAlignment.Center,
 TextTruncate = Enum.TextTruncate.AtEnd,
 ZIndex = 3,
-Parent = row2,
+Parent = Row,
 })
 
-local row = { Instance = row2, Title = title2 }
-local hovered = false
-local lastbackground, laststrip = nil, nil
+local Row2 = { Instance = Row, Title = Title }
+local Hovered = false
+local LastBackground, LastStrip = nil, nil
 
-function row.refresh(animate)
-local active = modulewidget2.state ~= nil and modulewidget2.state.isEnabled ~= nil and modulewidget2.state.isEnabled.value == true
-local backgroundtarget = if active or hovered then 1 else 0
-local striptarget = if active then 1 else 0
-if backgroundtarget ~= lastbackground then
-if animate and lastbackground ~= nil then
-widgets.tween(background2, 0.25, { Size = UDim2.fromScale(backgroundtarget, 1) }, Enum.EasingStyle.Linear)
+function Row2.refresh(Animate)
+local Active = ModuleWidget2.state ~= nil and ModuleWidget2.state.IsEnabled ~= nil and ModuleWidget2.state.IsEnabled.value == true
+local BackgroundTarget = if Active or Hovered then 1 else 0
+local StripTarget = if Active then 1 else 0
+if BackgroundTarget ~= LastBackground then
+if Animate and LastBackground ~= nil then
+Widgets.Tween(Background, 0.25, { Size = UDim2.fromScale(BackgroundTarget, 1) }, Enum.EasingStyle.Linear)
 else
-background2.Size = UDim2.fromScale(backgroundtarget, 1)
+Background.Size = UDim2.fromScale(BackgroundTarget, 1)
 end
-lastbackground = backgroundtarget
+LastBackground = BackgroundTarget
 end
-if striptarget ~= laststrip then
-if animate and laststrip ~= nil then
-widgets.tween(strip2, 1 / 6, { Size = UDim2.new(0, 2, striptarget, 0) }, Enum.EasingStyle.Linear)
+if StripTarget ~= LastStrip then
+if Animate and LastStrip ~= nil then
+Widgets.Tween(Strip, 1 / 6, { Size = UDim2.new(0, 2, StripTarget, 0) }, Enum.EasingStyle.Linear)
 else
-strip2.Size = UDim2.new(0, 2, striptarget, 0)
+Strip.Size = UDim2.new(0, 2, StripTarget, 0)
 end
-laststrip = striptarget
+LastStrip = StripTarget
 end
-end
-
-function row.destroy()
-local index = table.find(modulewidget2._rows, row)
-if index then
-table.remove(modulewidget2._rows, index)
-end
-row2:Destroy()
 end
 
-row2.MouseEnter:Connect(function()
-hovered = true
-row.refresh(true)
+function Row2.destroy()
+local Index = table.find(ModuleWidget2._rows, Row2)
+if Index then
+table.remove(ModuleWidget2._rows, Index)
+end
+Row:Destroy()
+end
+
+Row.MouseEnter:Connect(function()
+Hovered = true
+Row2.refresh(true)
 end)
-row2.MouseLeave:Connect(function()
-hovered = false
-row.refresh(true)
+Row.MouseLeave:Connect(function()
+Hovered = false
+Row2.refresh(true)
 end)
-local suppressclick = false
-row2.MouseButton1Click:Connect(function()
-if suppressclick then
-suppressclick = false
+local SuppressClick = false
+Row.MouseButton1Click:Connect(function()
+if SuppressClick then
+SuppressClick = false
 return
 end
-if modulewidget2.lastCycleTick ~= -1 then
-internal._toggleModule(modulewidget2, false)
+if ModuleWidget2.LastCycleTick ~= -1 then
+Internal.ToggleModule(ModuleWidget2, false)
 end
 end)
-row2.MouseButton2Click:Connect(function()
-internal._openModuleScreen(modulewidget2)
+Row.MouseButton2Click:Connect(function()
+Internal.OpenModuleScreen(ModuleWidget2)
 end)
-row2.TouchLongPress:Connect(function(_positions, state)
-if state == Enum.UserInputState.Begin then
-suppressclick = true
-internal._openModuleScreen(modulewidget2)
+Row.TouchLongPress:Connect(function(Positions, State)
+if State == Enum.UserInputState.Begin then
+SuppressClick = true
+Internal.OpenModuleScreen(ModuleWidget2)
 end
 end)
-widgets.tooltip(nil, row2, function()
-return modulewidget2.arguments.Description
+Widgets.Tooltip(nil, Row, function()
+return ModuleWidget2.arguments.Description
 end)
 
-table.insert(modulewidget2._rows, row)
-row.refresh(false)
-return row
+table.insert(ModuleWidget2._rows, Row2)
+Row2.refresh(false)
+return Row2
 end
 
-function internal._toggleModule(modulewidget2, fromkeybind)
-local state = modulewidget2.state.isEnabled
-state:set(not state.value)
-if fromkeybind and modulewidget2.state.chatFeedback.value and internal._rootConfig.ChatFeedback then
-local onoff = if state.value then `<font color="#55FF55">on</font>` else `<font color="#FF5555">off</font>`
-meteor.ChatInfo(`Toggled <font color="#FFFFFF">{modulewidget2._title}</font> {onoff}.`)
+function Internal.ToggleModule(ModuleWidget2, FromKeybind)
+local State = ModuleWidget2.state.IsEnabled
+State:set(not State.value)
+if FromKeybind and ModuleWidget2.state.ChatFeedback.value and Internal.RootConfig.ChatFeedback then
+local OnOff = if State.value then `<font color="#55FF55">on</font>` else `<font color="#FF5555">off</font>`
+Meteor.ChatInfo(`Toggled <font color="#FFFFFF">{ModuleWidget2._title}</font> {OnOff}.`)
 end
 end
 
-
-function internal._openModuleScreen(modulewidget2)
-if modulewidget2.lastCycleTick == -1 or modulewidget2._screenOpen then
+function Internal.OpenModuleScreen(ModuleWidget2)
+if ModuleWidget2.LastCycleTick == -1 or ModuleWidget2._screenOpen then
 return
 end
-local config = internal._rootConfig
-local parts = modulewidget2._screenParts
-if parts == nil then
-parts = internal._windowFrame(modulewidget2._title, config.ModuleScreenWidth, {
+local Config = Internal.RootConfig
+local Parts = ModuleWidget2._screenParts
+if Parts == nil then
+Parts = Internal.WindowFrame(ModuleWidget2._title, Config.ModuleScreenWidth, {
 Triangle = false,
-MaxHeight = internal._maxWindowHeight(40),
+MaxHeight = Internal.MaxWindowHeight(40),
 })
 
-local star = widgets.button({
+local Star = Widgets.Button({
 Name = "Favorite",
-Size = UDim2.new(0, parts.headerHeight, 1, 0),
+Size = UDim2.new(0, Parts.HeaderHeight, 1, 0),
 Text = "*",
 Font = Enum.Font.GothamBold,
-TextSize = config.TitleTextSize + 3,
-Parent = parts.Header,
+TextSize = Config.TitleTextSize + 3,
+Parent = Parts.Header,
 })
-star.MouseButton1Click:Connect(function()
-local state = modulewidget2.state.isFavorite
-state:set(not state.value)
+Star.MouseButton1Click:Connect(function()
+local State = ModuleWidget2.state.IsFavorite
+State:set(not State.value)
 end)
-widgets.tooltip(nil, star, function()
+Widgets.Tooltip(nil, Star, function()
 return "Favorite"
 end)
-modulewidget2._star = star
+ModuleWidget2._star = Star
 
-
-local close = widgets.button({
+local Close = Widgets.Button({
 Name = "Close",
 AnchorPoint = Vector2.new(1, 0),
 Position = UDim2.fromScale(1, 0),
-Size = UDim2.new(0, parts.headerHeight, 1, 0),
+Size = UDim2.new(0, Parts.HeaderHeight, 1, 0),
 Text = "X",
 Font = Enum.Font.GothamBold,
-TextSize = config.TextSize,
-Parent = parts.Header,
+TextSize = Config.TextSize,
+Parent = Parts.Header,
 })
-internal._theme(close, { TextColor3 = "TitleTextColor" })
-close.MouseButton1Click:Connect(function()
-internal._popScreen()
+Internal.Theme(Close, { TextColor3 = "TitleTextColor" })
+Close.MouseButton1Click:Connect(function()
+Internal.PopScreen()
 end)
 
-local description2 = widgets.label({
+local Description = Widgets.Label({
 Name = "Description",
 Size = UDim2.new(1, 0, 0, 0),
 AutomaticSize = Enum.AutomaticSize.Y,
-Text = modulewidget2.arguments.Description or "",
+Text = ModuleWidget2.arguments.Description or "",
 TextWrapped = true,
 TextXAlignment = Enum.TextXAlignment.Left,
 LayoutOrder = 1,
-Parent = parts.Body,
+Parent = Parts.Body,
 })
-modulewidget2._description = description2
-modulewidget2._settings.Parent = parts.Body
-modulewidget2._screenParts = parts
+ModuleWidget2._description = Description
+ModuleWidget2._screenParts = Parts
 end
-internal._refreshModuleStar(modulewidget2)
-modulewidget2._screenOpen = true
-markchanged(modulewidget2, "lastOpenedTick")
-internal._pushScreen(parts.Window, function()
-modulewidget2._screenOpen = false
-markchanged(modulewidget2, "lastClosedTick")
+ModuleWidget2._settings.Parent = Parts.Body
+Internal.RefreshModuleStar(ModuleWidget2)
+ModuleWidget2._screenOpen = true
+MarkChanged(ModuleWidget2, "lastOpenedTick")
+Internal.PushScreen(Parts.Window, function()
+ModuleWidget2._screenOpen = false
+if ModuleWidget2._inlineSettings then ModuleWidget2._settings.Parent = ModuleWidget2._inlineSettings end
+MarkChanged(ModuleWidget2, "lastClosedTick")
 end)
 end
 
-function internal._refreshModuleStar(modulewidget2)
-local star = modulewidget2._star
-if star then
-local favorite = modulewidget2.state.isFavorite.value == true
-star.TextColor3 = if favorite then internal._rootConfig.FavoriteColor else internal._rootConfig.TitleTextColor
-star.TextTransparency = if favorite then 0 else 0.4
+function Internal.RefreshModuleStar(ModuleWidget2)
+local Star = ModuleWidget2._star
+if Star then
+local Favorite = ModuleWidget2.state.IsFavorite.value == true
+Star.TextColor3 = if Favorite then Internal.RootConfig.FavoriteColor else Internal.RootConfig.TitleTextColor
+Star.TextTransparency = if Favorite then 0 else 0.4
 end
 end
 
-local function reportmodulewidth(widget)
-local window = widgets.findAncestor(widget, { Window = true })
-if window then
-local config = internal._rootConfig
-window._rowWidths[widget.ID] = widgets.textWidth(widget._title) + config.Pad * 2 + 8
-internal._dirtyWindows[window] = true
+local function ReportModuleWidth(Widget)
+local Window2 = Widgets.FindAncestor(Widget, { Window = true })
+if Window2 then
+local Config = Internal.RootConfig
+Window2._rowWidths[Widget.ID] = Widgets.TextWidth(Widget._title) + Config.Pad * 2 + 8
+Internal.DirtyWindows[Window2] = true
 end
-widget._window = window
+Widget._window = Window2
 end
 
---[=[
-@class Module
-A module (WMeteorModule): left click toggles it, right click (or a long press on touch) opens its settings screen.
-Every widget declared inside the module is placed on its settings screen, followed by Meteor's "Bind" section
-(bind, toggle on bind release, chat feedback), "Active" and copy / paste config.
-
-```lua
-local killAura = Meteor.Module({"Kill Aura", "Attacks specified entities around you."})
-Meteor.Group({"General"})
-Meteor.Dropdown({"Rotate", {"Always", "On Hit", "None"}})
-Meteor.End()
-Meteor.End()
-
-if killAura.enabled() then print("enabled this frame") end
-if killAura.state.isEnabled:get() then ... end
-```
-
-hasChildren = true
-hasState = true
-Arguments = {
-Text: string, -- "Kill Aura" or Meteor's "kill-aura"
-Description: string?,
-Info: string?, -- shown next to the module in the Active Modules HUD
-}
-State = {
-isEnabled: State<boolean>?,
-keybind: State<Enum.KeyCode | Enum.UserInputType>?,
-toggleOnRelease: State<boolean>?,
-chatFeedback: State<boolean>?,
-isFavorite: State<boolean>?,
-}
-Events = {
-enabled: () -> boolean, disabled: () -> boolean, toggled: () -> boolean,
-opened: () -> boolean, closed: () -> boolean, -- the settings screen
-isScreenOpen: () -> boolean, -- declare expensive settings only while the screen is open
-isActive: () -> boolean,
-}
-]=]
-internal.WidgetConstructor("Module", {
-hasState = true,
-hasChildren = true,
+Internal.WidgetConstructor("Module", {
+HasState = true,
+HasChildren = true,
 Args = { Text = 1, Description = 2, Info = 3 },
 Events = {
-enabled = events.tick("lastEnabledTick"),
-disabled = events.tick("lastDisabledTick"),
-toggled = events.tick("lastToggledTick"),
-opened = events.tick("lastOpenedTick"),
-closed = events.tick("lastClosedTick"),
-isScreenOpen = {
+enabled = Events.tick("lastEnabledTick"),
+disabled = Events.tick("lastDisabledTick"),
+toggled = Events.tick("lastToggledTick"),
+opened = Events.tick("lastOpenedTick"),
+closed = Events.tick("lastClosedTick"),
+IsScreenOpen = {
 Init = function() end,
-Get = function(widget)
-return widget._screenOpen == true
+Get = function(Widget)
+return Widget._screenOpen == true
 end,
 },
-isActive = {
+IsActive = {
 Init = function() end,
-Get = function(widget)
-return widget.state.isEnabled.value == true
+Get = function(Widget)
+return Widget.state.IsEnabled.value == true
 end,
 },
 },
-Generate = function(widget)
-local config = widget.Config
-widget._title = widgets.nameToTitle(widget.arguments.Text or "Module")
-widget._rows = {}
-widget._settingTitles = {}
-widget._createOrder = nextcreateorder()
-local row = internal._buildModuleRow(widget, nil)
-widget._mainRow = row
-local settings2 = widgets.frame({
+Generate = function(Widget)
+local Config = Widget.Config
+Widget._title = Widgets.NameToTitle(Widget.arguments.Text or "Module")
+Widget._rows = {}
+Widget._settingTitles = {}
+Widget._createOrder = NextCreateOrder()
+local Row2 = Internal.BuildModuleRow(Widget, nil)
+Widget._mainRow = Row2
+local Inline = Meteor.Options and Meteor.Options.InlineModuleSettings ~= false
+local Holder2
+if Inline then
+Holder2 = Widgets.Frame({ Name = "ModuleWithSettings", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
+Widgets.UIListLayout(Holder2, Enum.FillDirection.Vertical, 0)
+Row2.Instance.LayoutOrder = 1
+Row2.Instance.Parent = Holder2
+end
+local Settings = Widgets.Frame({
 Name = "Settings",
 Size = UDim2.new(1, 0, 0, 0),
 AutomaticSize = Enum.AutomaticSize.Y,
 LayoutOrder = 3,
 })
-widgets.UIListLayout(settings2, Enum.FillDirection.Vertical, config.Spacing)
-widget._settings = settings2
-internal._modules[widget.ID] = widget
-internal._modulesVersion += 1
-internal._favoritesDirty = true
-return row.Instance
+Widgets.UIListLayout(Settings, Enum.FillDirection.Vertical, Config.Spacing)
+Widget._settings = Settings
+Widget._inlineSettings = Holder2
+if Holder2 then
+Settings.LayoutOrder = 2
+Settings.Parent = Holder2
+end
+Internal.Modules[Widget.ID] = Widget
+Internal.ModulesVersion += 1
+Internal.FavoritesDirty = true
+return Holder2 or Row2.Instance
 end,
-Update = function(widget)
-local arguments = widget.arguments
-local title = widgets.nameToTitle(arguments.Text or "Module")
-if title ~= widget._title then
-widget._title = title
-internal._modulesVersion += 1
+Update = function(Widget)
+local Arguments = Widget.arguments
+local Title2 = Widgets.NameToTitle(Arguments.Text or "Module")
+if Title2 ~= Widget._title then
+Widget._title = Title2
+Internal.ModulesVersion += 1
 end
-for _, row in widget._rows do
-row.Title.Text = title
+for v, Row2 in Widget._rows do
+Row2.Title.Text = Title2
 end
-local parts = widget._screenParts
-if parts then
-parts.Title.Text = title
-widget._description.Text = arguments.Description or ""
+local Parts = Widget._screenParts
+if Parts then
+Parts.Title.Text = Title2
+Widget._description.Text = Arguments.Description or ""
 end
-reportmodulewidth(widget)
+ReportModuleWidth(Widget)
 end,
-GenerateState = function(widget)
-internal._defaultStates(widget, {
-isEnabled = false,
+GenerateState = function(Widget)
+Internal.DefaultStates(Widget, {
+IsEnabled = false,
 keybind = Enum.KeyCode.Unknown,
-toggleOnRelease = false,
-chatFeedback = true,
-isFavorite = false,
+ToggleOnRelease = false,
+ChatFeedback = true,
+IsFavorite = false,
 })
 end,
-UpdateState = function(widget)
-local enabled = widget.state.isEnabled.value == true
-if widget._lastEnabled ~= nil and widget._lastEnabled ~= enabled then
-markchanged(widget, if enabled then "lastEnabledTick" else "lastDisabledTick")
-markchanged(widget, "lastToggledTick")
+UpdateState = function(Widget)
+local Enabled = Widget.state.IsEnabled.value == true
+if Widget._lastEnabled ~= nil and Widget._lastEnabled ~= Enabled then
+MarkChanged(Widget, if Enabled then "lastEnabledTick" else "lastDisabledTick")
+MarkChanged(Widget, "lastToggledTick")
 end
-local animate = widget._lastEnabled ~= nil
-widget._lastEnabled = enabled
-for _, row in widget._rows do
-row.refresh(animate)
+local Animate = Widget._lastEnabled ~= nil
+Widget._lastEnabled = Enabled
+for v, Row2 in Widget._rows do
+Row2.refresh(Animate)
 end
-local favorite = widget.state.isFavorite.value == true
-if widget._lastFavorite ~= favorite then
-widget._lastFavorite = favorite
-internal._favoritesDirty = true
-internal._refreshModuleStar(widget)
+local Favorite = Widget.state.IsFavorite.value == true
+if Widget._lastFavorite ~= Favorite then
+Widget._lastFavorite = Favorite
+Internal.FavoritesDirty = true
+Internal.RefreshModuleStar(Widget)
 end
 end,
-ChildAdded = function(widget)
-return widget._settings
+ChildAdded = function(Widget)
+return Widget._settings
 end,
-OnEnd = function(widget)
-if not widget._screenOpen then
+OnEnd = function(Widget)
+if not Widget._screenOpen and not Widget._inlineSettings then
 return
 end
-local state = widget.state
-meteor.PushId(widget.ID)
-internal._noConfigDepth += 1
-meteor.Group({ "Bind" })
-meteor.Keybind({ "Bind" }, { key = state.keybind })
-meteor.Checkbox({ "Toggle on bind release" }, { isChecked = state.toggleOnRelease })
-meteor.Checkbox({ "Chat Feedback" }, { isChecked = state.chatFeedback })
-meteor.End()
-meteor.Separator()
-meteor.Checkbox({ "Active" }, { isChecked = state.isEnabled })
-meteor.SameLine({ 4, "Right" })
-if meteor.Button({ "Copy config", nil, nil, "Copy this module's settings" }).clicked() then
-internal._openTextScreen(`Copy {widget._title}`, meteor.ExportConfig(widget._title), nil)
+local State = Widget.state
+Meteor.PushId(Widget.ID)
+Internal.NoConfigDepth += 1
+Meteor.Group({ "Bind" })
+Meteor.Keybind({ "Bind" }, { key = State.keybind })
+Meteor.Checkbox({ "Toggle on bind release" }, { IsChecked = State.ToggleOnRelease })
+Meteor.Checkbox({ "Chat Feedback" }, { IsChecked = State.ChatFeedback })
+Meteor.End()
+Meteor.Separator()
+Meteor.Checkbox({ "Active" }, { IsChecked = State.IsEnabled })
+Meteor.SameLine({ 4, "Right" })
+if Meteor.Button({ "Copy config", nil, nil, "Copy this module's settings" }).clicked() then
+Internal.OpenTextScreen(`Copy {Widget._title}`, Meteor.ExportConfig(Widget._title), nil)
 end
-if meteor.Button({ "Paste config", nil, nil, "Paste settings copied from this module" }).clicked() then
-internal._openTextScreen(`Paste {widget._title}`, "", function(text)
-return meteor.ImportConfig(text, widget._title)
+if Meteor.Button({ "Paste config", nil, nil, "Paste settings copied from this module" }).clicked() then
+Internal.OpenTextScreen(`Paste {Widget._title}`, "", function(Text2)
+return Meteor.ImportConfig(Text2, Widget._title)
 end)
 end
-meteor.End()
-internal._noConfigDepth -= 1
-meteor.PopId()
+Meteor.End()
+Internal.NoConfigDepth -= 1
+Meteor.PopId()
 end,
-Discard = function(widget)
-internal._modules[widget.ID] = nil
-internal._modulesVersion += 1
-internal._favoritesDirty = true
-for index = #widget._rows, 1, -1 do
-widget._rows[index].destroy()
+Discard = function(Widget)
+Internal.Modules[Widget.ID] = nil
+Internal.ModulesVersion += 1
+Internal.FavoritesDirty = true
+for Index = #Widget._rows, 1, -1 do
+Widget._rows[Index].destroy()
 end
-local window = widget._window
-if window then
-window._rowWidths[widget.ID] = nil
-internal._dirtyWindows[window] = true
+local Window2 = Widget._window
+if Window2 then
+Window2._rowWidths[Widget.ID] = nil
+Internal.DirtyWindows[Window2] = true
 end
-local parts = widget._screenParts
-if parts then
-local stack = internal._screenStack
-for index, entry in stack do
-if entry.frame == parts.Window then
-if index == #stack then
-internal._popScreen()
+local Parts = Widget._screenParts
+if Parts then
+local Stack = Internal.ScreenStack
+for Index, Entry in Stack do
+if Entry.frame == Parts.Window then
+if Index == #Stack then
+Internal.PopScreen()
 else
-table.remove(stack, index)
+table.remove(Stack, Index)
 end
 break
 end
 end
-parts.Window:Destroy()
+Parts.Window:Destroy()
 end
-widget._settings:Destroy()
+Widget._settings:Destroy()
+if Widget._inlineSettings then Widget._inlineSettings:Destroy() end
 end,
-ConfigPaths = function(widget)
-local title = widget._title
+ConfigPaths = function(Widget)
+local Title2 = Widget._title
 return {
-isEnabled = title .. ".@Active",
-keybind = title .. ".@Bind",
-toggleOnRelease = title .. ".@ToggleOnBindRelease",
-chatFeedback = title .. ".@ChatFeedback",
-isFavorite = title .. ".@Favorite",
+IsEnabled = Title2 .. ".@Active",
+keybind = Title2 .. ".@Bind",
+ToggleOnRelease = Title2 .. ".@ToggleOnBindRelease",
+ChatFeedback = Title2 .. ".@ChatFeedback",
+IsFavorite = Title2 .. ".@Favorite",
 }
 end,
 })
 
---[=[
-@within Meteor
-@function GetModule
-@param name string -- title ("Kill Aura") or name ("kill-aura")
-@return Module?
-]=]
-function meteor.GetModule(name)
-local title = widgets.nameToTitle(name)
-for _, modulewidget2 in internal._modules do
-if modulewidget2._title == title then
-return modulewidget2
+function Meteor.GetModule(Name)
+local Title2 = Widgets.NameToTitle(Name)
+for v, ModuleWidget2 in Internal.Modules do
+if ModuleWidget2._title == Title2 then
+return ModuleWidget2
 end
 end
 return nil
 end
 
---[=[
-@within Meteor
-@function IsModuleActive
-@param name string
-@return boolean
-]=]
-function meteor.IsModuleActive(name)
-local modulewidget2 = meteor.GetModule(name)
-return modulewidget2 ~= nil and modulewidget2.state.isEnabled.value == true
+function Meteor.IsModuleActive(Name)
+local ModuleWidget2 = Meteor.GetModule(Name)
+return ModuleWidget2 ~= nil and ModuleWidget2.state.IsEnabled.value == true
 end
 
---[=[
-@within Meteor
-@function ToggleModule
-@param name string
-@param value boolean? -- force on / off
-]=]
-function meteor.ToggleModule(name, value)
-local modulewidget2 = meteor.GetModule(name)
-if modulewidget2 == nil then
+function Meteor.ToggleModule(Name, Value3)
+local ModuleWidget2 = Meteor.GetModule(Name)
+if ModuleWidget2 == nil then
 return
 end
-if value == nil then
-internal._toggleModule(modulewidget2, false)
+if Value3 == nil then
+Internal.ToggleModule(ModuleWidget2, false)
 else
-modulewidget2.state.isEnabled:set(value == true)
+ModuleWidget2.state.IsEnabled:set(Value3 == true)
 end
 end
 
---[=[
-@within Meteor
-@function GetActiveModules
-@return { Module }
-]=]
-function meteor.GetActiveModules()
-local active = {}
-for _, modulewidget2 in internal._modules do
-if modulewidget2.state.isEnabled.value then
-table.insert(active, modulewidget2)
+function Meteor.GetActiveModules()
+local Active = {}
+for v, ModuleWidget2 in Internal.Modules do
+if ModuleWidget2.state.IsEnabled.value then
+table.insert(Active, ModuleWidget2)
 end
 end
-table.sort(active, function(a, b)
-return a._title < b._title
+table.sort(Active, function(A, B)
+return A._title < B._title
 end)
-return active
+return Active
 end
 
-
-function internal._openTextScreen(title, text, onapply)
-local config = internal._rootConfig
-local parts = internal._windowFrame(title, 460, { Triangle = false, MaxHeight = internal._maxWindowHeight(40) })
-local hint = widgets.label({
+function Internal.OpenTextScreen(Title2, Text2, OnApply)
+local Config = Internal.RootConfig
+local Parts = Internal.WindowFrame(Title2, 460, { Triangle = false, MaxHeight = Internal.MaxWindowHeight(40) })
+local Hint = Widgets.Label({
 Size = UDim2.new(1, 0, 0, 0),
 AutomaticSize = Enum.AutomaticSize.Y,
 TextWrapped = true,
 TextXAlignment = Enum.TextXAlignment.Left,
-Text = if onapply then "Paste a config below (Ctrl+V), then press Apply." else "Click the box, press Ctrl+A then Ctrl+C to copy.",
+Text = if OnApply then "Paste a config below (Ctrl+V), then press Apply." else "Click the box, press Ctrl+A then Ctrl+C to copy.",
 LayoutOrder = 1,
-Parent = parts.Body,
+Parent = Parts.Body,
 })
-internal._theme(hint, { TextColor3 = "TextSecondaryColor" })
-local box = internal._buildTextBox(parts.Body, {
+Internal.Theme(Hint, { TextColor3 = "TextSecondaryColor" })
+local Box2 = Internal.BuildTextBox(Parts.Body, {
 size = UDim2.new(1, 0, 0, 180),
-text = text,
-multiLine = true,
-layoutOrder = 2,
+text = Text2,
+MultiLine = true,
+LayoutOrder = 2,
 })
-box.TextBox.TextSize = config.TextSize - 2
-internal._themed[box.TextBox].TextSize = nil
-local bottom2 = widgets.frame({ Size = UDim2.new(1, 0, 0, rowheight(config)), LayoutOrder = 3, Parent = parts.Body })
-local layout = widgets.UIListLayout(bottom2, Enum.FillDirection.Horizontal, 4)
-layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-if onapply then
-internal._buildButton(bottom2, "Apply", function()
-local ok, message = onapply(box.TextBox.Text)
-if ok then
-meteor.Notify("Config", message or "Config applied.", 3)
-internal._popScreen()
+Box2.TextBox.TextSize = Config.TextSize - 2
+Internal.Themed[Box2.TextBox].TextSize = nil
+local Bottom = Widgets.Frame({ Size = UDim2.new(1, 0, 0, RowHeight(Config)), LayoutOrder = 3, Parent = Parts.Body })
+local Layout = Widgets.UIListLayout(Bottom, Enum.FillDirection.Horizontal, 4)
+Layout.HorizontalAlignment = Enum.HorizontalAlignment.Right
+if OnApply then
+Internal.BuildButton(Bottom, "Apply", function()
+local Ok, Message = OnApply(Box2.TextBox.Text)
+if Ok then
+Meteor.Notify("Config", Message or "Config applied.", 3)
+Internal.PopScreen()
 else
-meteor.Notify("Config", message or "That is not a valid config.", 4)
+Meteor.Notify("Config", Message or "That is not a valid config.", 4)
 end
 end, { inline = true })
 end
-internal._buildButton(bottom2, "Back", function()
-internal._popScreen()
+Internal.BuildButton(Bottom, "Back", function()
+Internal.PopScreen()
 end, { inline = true })
-internal._pushScreen(parts.Window, function()
-parts.Window:Destroy()
+Internal.PushScreen(Parts.Window, function()
+Parts.Window:Destroy()
 end)
 end
 
-
-
-
-
-local function clearrows(widget)
-for _, row in widget._mirrorRows or {} do
-row.destroy()
+local function ClearRows(Widget)
+for v, Row2 in Widget._mirrorRows or {} do
+Row2.destroy()
 end
-widget._mirrorRows = {}
-for _, section in widget._sections or {} do
-section:Destroy()
+Widget._mirrorRows = {}
+for v, Section2 in Widget._sections or {} do
+Section2:Destroy()
 end
-widget._sections = {}
+Widget._sections = {}
 end
 
-local function mirrorsection(widget, title, modules, layoutorder)
-local section
-section = internal._buildSection(widget._results, title, true, function()
-section.expanded = not section.expanded
-section.setExpanded(section.expanded, true)
-end, layoutorder)
-section.expanded = true
-section.Content:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 0)
-table.insert(widget._sections, section.Instance)
-for index, modulewidget2 in modules do
-local row = internal._buildModuleRow(modulewidget2, section.Content)
-row.Instance.LayoutOrder = index
-table.insert(widget._mirrorRows, row)
+local function MirrorSection(Widget, Title2, Modules, LayoutOrder)
+local Section2
+Section2 = Internal.BuildSection(Widget._results, Title2, true, function()
+Section2.expanded = not Section2.expanded
+Section2.SetExpanded(Section2.expanded, true)
+end, LayoutOrder)
+Section2.expanded = true
+Section2.Content:FindFirstChildOfClass("UIListLayout").Padding = UDim.new(0, 0)
+table.insert(Widget._sections, Section2.Instance)
+for Index, ModuleWidget2 in Modules do
+local Row2 = Internal.BuildModuleRow(ModuleWidget2, Section2.Content)
+Row2.Instance.LayoutOrder = Index
+table.insert(Widget._mirrorRows, Row2)
 end
 end
 
-local function fuzzyscore(title, query)
-local lowertitle = string.lower(title)
-local found = string.find(lowertitle, query, 1, true)
-if found then
-return found
+local function FuzzyScore(Title2, Query)
+local LowerTitle = string.lower(Title2)
+local Found = string.find(LowerTitle, Query, 1, true)
+if Found then
+return Found
 end
 
-local position, gaps = 0, 0
-for index = 1, #query do
-local char = string.sub(query, index, index)
-local nextposition = string.find(lowertitle, char, position + 1, true)
-if nextposition == nil then
+local Position, Gaps = 0, 0
+for Index = 1, #Query do
+local Char = string.sub(Query, Index, Index)
+local NextPosition = string.find(LowerTitle, Char, Position + 1, true)
+if NextPosition == nil then
 return nil
 end
-gaps += nextposition - position - 1
-position = nextposition
+Gaps += NextPosition - Position - 1
+Position = NextPosition
 end
-return 100 + gaps
+return 100 + Gaps
 end
 
---[=[
-@class SearchWindow
-Meteor's "Search" window: type to find modules by title, or by the title of one of their settings.
-
-hasState = true
-Arguments = { Position: Vector2? }
-State = { text: State<string>?, isOpened: State<boolean>?, position: State<Vector2?>? }
-]=]
-internal.WidgetConstructor("SearchWindow", {
-hasState = true,
-hasChildren = false,
+Internal.WidgetConstructor("SearchWindow", {
+HasState = true,
+HasChildren = false,
 Args = { Position = 1, Icon = 2 },
-Events = windowevents,
-Generate = function(widget)
-widget._windowId = "Search"
-widget._width = 170
-widget._createOrder = nextcreateorder()
-widget._isWindow = true
-local parts = internal._windowFrame("Search", widget._width, {
+Events = WindowEvents,
+Generate = function(Widget)
+Widget._windowId = "Search"
+Widget._width = 170
+Widget._createOrder = NextCreateOrder()
+Widget._isWindow = true
+local Parts = Internal.WindowFrame("Search", Widget._width, {
 Padding = 0,
 Spacing = 0,
 ScrollBar = false,
-Icon = widget.arguments.Icon or "",
-MaxHeight = internal._maxWindowHeight(100),
+Icon = Widget.arguments.Icon or "",
+MaxHeight = Internal.MaxWindowHeight(100),
 })
-widget._parts = parts
-parts.Window.ZIndex = internal._nextZ()
-local box = internal._buildTextBox(parts.Body, {
+Widget._parts = Parts
+Parts.Window.ZIndex = Internal.NextZ()
+local Box2 = Internal.BuildTextBox(Parts.Body, {
 placeholder = "Search...",
-layoutOrder = 1,
-onChanged = function(text)
-widget.state.text:set(text)
+LayoutOrder = 1,
+OnChanged = function(Text2)
+Widget.state.text:set(Text2)
 end,
 })
-internal._searchBox = box.TextBox
-local results = widgets.frame({ Name = "Results", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = parts.Body })
-widgets.UIListLayout(results, Enum.FillDirection.Vertical, 0)
-widget._results = results
-widget._searchBox = box.TextBox
-setupwindowbehaviour(widget)
-return parts.Window
+Internal.SearchBox = Box2.TextBox
+local Results = Widgets.Frame({ Name = "Results", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = Parts.Body })
+Widgets.UIListLayout(Results, Enum.FillDirection.Vertical, 0)
+Widget._results = Results
+Widget._searchBox = Box2.TextBox
+SetupWindowBehaviour(Widget)
+return Parts.Window
 end,
-Update = function(widget)
-local parts = widget._parts
-parts.Icon.Visible = internal._rootConfig.CategoryIcons
+Update = function(Widget)
+local Parts = Widget._parts
+Parts.Icon.Visible = Internal.RootConfig.CategoryIcons
 end,
-GenerateState = function(widget)
-windowgeneratestate(widget)
-internal._defaultStates(widget, { text = "" })
+GenerateState = function(Widget)
+WindowGenerateState(Widget)
+Internal.DefaultStates(Widget, { text = "" })
 end,
-UpdateState = function(widget)
-windowupdatestate(widget)
-if widget._searchBox.Text ~= widget.state.text.value then
-widget._searchBox.Text = widget.state.text.value
+UpdateState = function(Widget)
+WindowUpdateState(Widget)
+if Widget._searchBox.Text ~= Widget.state.text.value then
+Widget._searchBox.Text = Widget.state.text.value
 end
-widget._builtVersion = nil
+Widget._builtVersion = nil
 end,
-OnInsert = function(widget)
-local text = widget.state.text.value
-if widget._builtVersion == internal._modulesVersion and widget._builtText == text then
+OnInsert = function(Widget)
+local Text2 = Widget.state.text.value
+if Widget._builtVersion == Internal.ModulesVersion and Widget._builtText == Text2 then
 return
 end
-widget._builtVersion = internal._modulesVersion
-widget._builtText = text
-clearrows(widget)
-if text == "" then
+Widget._builtVersion = Internal.ModulesVersion
+Widget._builtText = Text2
+ClearRows(Widget)
+if Text2 == "" then
 return
 end
-local query = string.lower(text)
-local limit = internal._rootConfig.ModuleSearchCount or 8
+local Query = string.lower(Text2)
+local Limit = Internal.RootConfig.ModuleSearchCount or 8
 
-local titlematches = {}
-local settingmatches = {}
-for _, modulewidget2 in internal._modules do
-local score = fuzzyscore(modulewidget2._title, query)
-if score then
-table.insert(titlematches, { moduleWidget = modulewidget2, score = score })
+local TitleMatches = {}
+local SettingMatches = {}
+for v, ModuleWidget2 in Internal.Modules do
+local Score = FuzzyScore(ModuleWidget2._title, Query)
+if Score then
+table.insert(TitleMatches, { ModuleWidget = ModuleWidget2, score = Score })
 end
-for settingtitle in modulewidget2._settingTitles do
-if string.find(string.lower(settingtitle), query, 1, true) then
-table.insert(settingmatches, modulewidget2)
+for SettingTitle in ModuleWidget2._settingTitles do
+if string.find(string.lower(SettingTitle), Query, 1, true) then
+table.insert(SettingMatches, ModuleWidget2)
 break
 end
 end
 end
-table.sort(titlematches, function(a, b)
-if a.score == b.score then
-return a.moduleWidget._title < b.moduleWidget._title
+table.sort(TitleMatches, function(A, B)
+if A.score == B.score then
+return A.ModuleWidget._title < B.ModuleWidget._title
 end
-return a.score < b.score
+return A.score < B.score
 end)
-table.sort(settingmatches, function(a, b)
-return a._title < b._title
+table.sort(SettingMatches, function(A, B)
+return A._title < B._title
 end)
 
-local modules = {}
-for index = 1, math.min(limit, #titlematches) do
-table.insert(modules, titlematches[index].moduleWidget)
+local Modules = {}
+for Index = 1, math.min(Limit, #TitleMatches) do
+table.insert(Modules, TitleMatches[Index].ModuleWidget)
 end
-local settings = {}
-for index = 1, math.min(limit, #settingmatches) do
-table.insert(settings, settingmatches[index])
+local Settings2 = {}
+for Index = 1, math.min(Limit, #SettingMatches) do
+table.insert(Settings2, SettingMatches[Index])
 end
-if #modules > 0 then
-mirrorsection(widget, "Modules", modules, 1)
+if #Modules > 0 then
+MirrorSection(Widget, "Modules", Modules, 1)
 end
-if #settings > 0 then
-mirrorsection(widget, "Settings", settings, 2)
+if #Settings2 > 0 then
+MirrorSection(Widget, "Settings", Settings2, 2)
 end
 end,
-Discard = function(widget)
-clearrows(widget)
-if internal._searchBox == widget._searchBox then
-internal._searchBox = nil
+Discard = function(Widget)
+ClearRows(Widget)
+if Internal.SearchBox == Widget._searchBox then
+Internal.SearchBox = nil
 end
-windowdiscard(widget)
+WindowDiscard(Widget)
 end,
-ConfigPaths = windowconfigpaths,
+ConfigPaths = WindowConfigPaths,
 })
 
---[=[
-@class FavoritesWindow
-Meteor's "Favorites" window: lists the modules starred on their settings screen. Hidden while there are none.
-
-hasState = true
-Arguments = { Position: Vector2? }
-]=]
-internal.WidgetConstructor("FavoritesWindow", {
-hasState = true,
-hasChildren = false,
+Internal.WidgetConstructor("FavoritesWindow", {
+HasState = true,
+HasChildren = false,
 Args = { Position = 1, Icon = 2 },
-Events = windowevents,
-Generate = function(widget)
-widget._windowId = "Favorites"
-widget._width = internal._config.CategoryMinWidth
-widget._createOrder = nextcreateorder()
-widget._isWindow = true
-local parts = internal._windowFrame("Favorites", widget._width, {
+Events = WindowEvents,
+Generate = function(Widget)
+Widget._windowId = "Favorites"
+Widget._width = Internal.Config.CategoryMinWidth
+Widget._createOrder = NextCreateOrder()
+Widget._isWindow = true
+local Parts = Internal.WindowFrame("Favorites", Widget._width, {
 Padding = 0,
 Spacing = 0,
 ScrollBar = false,
-Icon = widget.arguments.Icon or "",
-MaxHeight = internal._maxWindowHeight(100),
+Icon = Widget.arguments.Icon or "",
+MaxHeight = Internal.MaxWindowHeight(100),
 })
-widget._parts = parts
-parts.Window.ZIndex = internal._nextZ()
-widget._mirrorRows = {}
-widget._sections = {}
-setupwindowbehaviour(widget)
-return parts.Window
+Widget._parts = Parts
+Parts.Window.ZIndex = Internal.NextZ()
+Widget._mirrorRows = {}
+Widget._sections = {}
+SetupWindowBehaviour(Widget)
+return Parts.Window
 end,
-Update = function(widget)
-widget._parts.Icon.Visible = internal._rootConfig.CategoryIcons
+Update = function(Widget)
+Widget._parts.Icon.Visible = Internal.RootConfig.CategoryIcons
 end,
-GenerateState = windowgeneratestate,
-UpdateState = windowupdatestate,
-OnInsert = function(widget)
-if not internal._favoritesDirty and widget._built then
+GenerateState = WindowGenerateState,
+UpdateState = WindowUpdateState,
+OnInsert = function(Widget)
+if not Internal.FavoritesDirty and Widget._built then
 return
 end
-internal._favoritesDirty = false
-widget._built = true
-for _, row in widget._mirrorRows do
-row.destroy()
+Internal.FavoritesDirty = false
+Widget._built = true
+for v, Row2 in Widget._mirrorRows do
+Row2.destroy()
 end
-widget._mirrorRows = {}
-local favorites = {}
-for _, modulewidget2 in internal._modules do
-if modulewidget2.state.isFavorite.value then
-table.insert(favorites, modulewidget2)
+Widget._mirrorRows = {}
+local Favorites = {}
+for v, ModuleWidget2 in Internal.Modules do
+if ModuleWidget2.state.IsFavorite.value then
+table.insert(Favorites, ModuleWidget2)
 end
 end
-table.sort(favorites, function(a, b)
-return string.lower(a._title) < string.lower(b._title)
+table.sort(Favorites, function(A, B)
+return string.lower(A._title) < string.lower(B._title)
 end)
-local config = internal._rootConfig
-local width = config.CategoryMinWidth
-for index, modulewidget2 in favorites do
-local row = internal._buildModuleRow(modulewidget2, widget._parts.Body)
-row.Instance.LayoutOrder = index
-table.insert(widget._mirrorRows, row)
-width = math.max(width, widgets.textWidth(modulewidget2._title) + config.Pad * 2 + 8)
+local Config = Internal.RootConfig
+local Width = Config.CategoryMinWidth
+for Index, ModuleWidget2 in Favorites do
+local Row2 = Internal.BuildModuleRow(ModuleWidget2, Widget._parts.Body)
+Row2.Instance.LayoutOrder = Index
+table.insert(Widget._mirrorRows, Row2)
+Width = math.max(Width, Widgets.TextWidth(ModuleWidget2._title) + Config.Pad * 2 + 8)
 end
-width += widget._parts.headerHeight
-widget._width = width
-widget._parts.Window.Size = UDim2.fromOffset(width, 0)
-widget._parts.Window.Visible = #favorites > 0
-internal._autoPlaceDirty = true
+Width += Widget._parts.HeaderHeight
+Widget._width = Width
+Widget._parts.Window.Size = UDim2.fromOffset(Width, 0)
+Widget._parts.Window.Visible = #Favorites > 0
+Internal.AutoPlaceDirty = true
 end,
-Discard = function(widget)
-for _, row in widget._mirrorRows do
-row.destroy()
+Discard = function(Widget)
+for v, Row2 in Widget._mirrorRows do
+Row2.destroy()
 end
-windowdiscard(widget)
+WindowDiscard(Widget)
 end,
-ConfigPaths = windowconfigpaths,
+ConfigPaths = WindowConfigPaths,
 })
 
+Internal.ConfigRegistry = {}
+Internal.PendingConfig = {}
+Internal.ConfigDirty = false
 
-
-
-
-
-
-
-
-internal._configRegistry = {}
-internal._pendingConfig = {}
-internal._configDirty = false
-
-function internal._serialize(value)
-local valuetype = typeof(value)
-if valuetype == "number" then
-if value ~= value or value == math.huge or value == -math.huge then
+function Internal.Serialize(Value3)
+local ValueType = typeof(Value3)
+if ValueType == "number" then
+if Value3 ~= Value3 or Value3 == math.huge or Value3 == -math.huge then
 return nil
 end
-return value
-elseif valuetype == "string" or valuetype == "boolean" then
-return value
-elseif valuetype == "Color3" then
-return { __type = "Color3", r = value.R, g = value.G, b = value.B }
-elseif valuetype == "Vector2" then
-return { __type = "Vector2", x = value.X, y = value.Y }
-elseif valuetype == "Vector3" then
-return { __type = "Vector3", x = value.X, y = value.Y, z = value.Z }
-elseif valuetype == "EnumItem" then
-return { __type = "EnumItem", enum = tostring(value.EnumType), name = value.Name }
-elseif valuetype == "table" then
-local copy = {}
-for key, item in value do
-copy[key] = internal._serialize(item)
+return Value3
+elseif ValueType == "string" or ValueType == "boolean" then
+return Value3
+elseif ValueType == "Color3" then
+return { __type = "Color3", r = Value3.R, g = Value3.G, b = Value3.B }
+elseif ValueType == "Vector2" then
+return { __type = "Vector2", x = Value3.X, y = Value3.Y }
+elseif ValueType == "Vector3" then
+return { __type = "Vector3", x = Value3.X, y = Value3.Y, z = Value3.Z }
+elseif ValueType == "EnumItem" then
+return { __type = "EnumItem", enum = tostring(Value3.EnumType), name = Value3.Name }
+elseif ValueType == "table" then
+local Copy = {}
+for Key, Item in Value3 do
+Copy[Key] = Internal.Serialize(Item)
 end
-return copy
+return Copy
 end
 return nil
 end
 
-function internal._deserialize(value)
-if type(value) ~= "table" then
-return value
+function Internal.Deserialize(Value3)
+if type(Value3) ~= "table" then
+return Value3
 end
-local valuetype = value.__type
-if valuetype == "Color3" then
-return Color3.new(value.r, value.g, value.b)
-elseif valuetype == "Vector2" then
-return Vector2.new(value.x, value.y)
-elseif valuetype == "Vector3" then
-return Vector3.new(value.x, value.y, value.z)
-elseif valuetype == "EnumItem" then
+local ValueType = Value3.__type
+if ValueType == "Color3" then
+return Color3.new(Value3.r, Value3.g, Value3.b)
+elseif ValueType == "Vector2" then
+return Vector2.new(Value3.x, Value3.y)
+elseif ValueType == "Vector3" then
+return Vector3.new(Value3.x, Value3.y, Value3.z)
+elseif ValueType == "EnumItem" then
 
-local enumname = string.gsub(tostring(value.enum), "^Enum%.", "")
-local ok, item = pcall(function()
-return (Enum :: any)[enumname][value.name]
+local EnumName = string.gsub(tostring(Value3.enum), "^Enum%.", "")
+local Ok, Item = pcall(function()
+return (Enum :: any)[EnumName][Value3.name]
 end)
-if ok then
-return item
+if Ok then
+return Item
 end
-elseif valuetype == nil and value.Name ~= nil and value.EnumType ~= nil then
+elseif ValueType == nil and Value3.Name ~= nil and Value3.EnumType ~= nil then
 
-local enumname = string.gsub(tostring(value.EnumType), "^Enum%.", "")
-local ok, item = pcall(function()
-return (Enum :: any)[enumname][tostring(value.Name)]
+local EnumName = string.gsub(tostring(Value3.EnumType), "^Enum%.", "")
+local Ok, Item = pcall(function()
+return (Enum :: any)[EnumName][tostring(Value3.Name)]
 end)
-if ok and item ~= nil then
-return item
+if Ok and Item ~= nil then
+return Item
 end
-elseif valuetype == nil and type(value.Name) == "string" and value.Name ~= "" and next(value, next(value)) == nil then
+elseif ValueType == nil and type(Value3.Name) == "string" and Value3.Name ~= "" and next(Value3, next(Value3)) == nil then
 
-local ok, item = pcall(function()
-return (Enum :: any).KeyCode[value.Name]
+local Ok, Item = pcall(function()
+return (Enum :: any).KeyCode[Value3.Name]
 end)
-if ok then
-return item
+if Ok then
+return Item
 end
 end
-local copy = {}
-for key, item in value do
-copy[key] = internal._deserialize(item)
+local Copy = {}
+for Key, Item in Value3 do
+Copy[Key] = Internal.Deserialize(Item)
 end
-return copy
-end
-
---[=[
-@within Meteor
-@function RegisterConfig
-@param path string
-@param state State<any>
-@return State<any>
-
-Saves a state in profiles under the given path. A value loaded before the state was registered is applied now.
-]=]
-function meteor.RegisterConfig(path, state)
-local registry = internal._configRegistry
-if registry[path] == state then
-return state
-end
-registry[path] = state
-state.ConfigPath = path
-local pending = internal._pendingConfig[path]
-if pending ~= nil then
-internal._pendingConfig[path] = nil
-local ok, value = pcall(internal._deserialize, pending)
-if ok and value ~= nil then
-state:set(value, true)
-end
-end
-return state
+return Copy
 end
 
-function internal._registerWidgetConfig(widget)
-local widgetclass = internal._widgetClasses[widget.type]
-local getpaths = widgetclass.ConfigPaths
-if getpaths == nil then
+function Meteor.RegisterConfig(Path, State)
+local Registry = Internal.ConfigRegistry
+if Registry[Path] == State then
+return State
+end
+Registry[Path] = State
+State.ConfigPath = Path
+local Pending = Internal.PendingConfig[Path]
+if Pending ~= nil then
+Internal.PendingConfig[Path] = nil
+local Ok, Value3 = pcall(Internal.Deserialize, Pending)
+if Ok and Value3 ~= nil then
+State:set(Value3, true)
+end
+end
+return State
+end
+
+function Internal.RegisterWidgetConfig(Widget)
+local WidgetClass = Internal.WidgetClasses[Widget.type]
+local GetPaths = WidgetClass.ConfigPaths
+if GetPaths == nil then
 return
 end
-if widget._configArgs ~= widget.arguments then
-widget._configArgs = widget.arguments
-widget._configPaths = getpaths(widget)
+if Widget._configArgs ~= Widget.arguments then
+Widget._configArgs = Widget.arguments
+Widget._configPaths = GetPaths(Widget)
 
-local text = widget.arguments.Text
-if text and widget.type ~= "Module" and widget.type ~= "Group" then
-local modulewidget2 = widgets.findAncestor(widget, { Module = true })
-if modulewidget2 then
-modulewidget2._settingTitles[text] = true
+local Text2 = Widget.arguments.Text
+if Text2 and Widget.type ~= "Module" and Widget.type ~= "Group" then
+local ModuleWidget2 = Widgets.FindAncestor(Widget, { Module = true })
+if ModuleWidget2 then
+ModuleWidget2._settingTitles[Text2] = true
 end
 end
 end
-local paths = widget._configPaths
-if paths then
-for statename, path in paths do
-local state = widget.state[statename]
-if state then
-meteor.RegisterConfig(path, state)
+local Paths = Widget._configPaths
+if Paths then
+for StateName, Path in Paths do
+local State = Widget.state[StateName]
+if State then
+Meteor.RegisterConfig(Path, State)
 end
-end
-end
-end
-
-local function startswith(text, prefix)
-return string.sub(text, 1, #prefix) == prefix
-end
-
---[=[
-@within Meteor
-@function ExportConfig
-@param prefix string? -- only export paths starting with "<prefix>." (e.g. a module title)
-@return string -- JSON
-]=]
-function meteor.ExportConfig(prefix)
-local values = {}
-local fullprefix = if prefix then prefix .. "." else nil
-for path, state in internal._configRegistry do
-if fullprefix == nil or startswith(path, fullprefix) then
-local serialized = internal._serialize(state.value)
-if serialized ~= nil then
-values[path] = serialized
 end
 end
 end
 
-for path, serialized in internal._pendingConfig do
-if values[path] == nil and (fullprefix == nil or startswith(path, fullprefix)) then
-values[path] = serialized
-end
-end
-return httpservice:JSONEncode({ meteor = meteor.Version, name = prefix, values = values })
+local function StartsWith(Text2, Prefix)
+return string.sub(Text2, 1, #Prefix) == Prefix
 end
 
---[=[
-@within Meteor
-@function ImportConfig
-@param json string
-@param prefix string? -- only import paths starting with "<prefix>."
-@return (boolean, string) -- success, message
-]=]
-function meteor.ImportConfig(json, prefix)
-local ok, data = pcall(httpservice.JSONDecode, httpservice, json)
-if not ok or type(data) ~= "table" or type(data.values) ~= "table" then
+function Meteor.ExportConfig(Prefix)
+local Values = {}
+local FullPrefix = if Prefix then Prefix .. "." else nil
+for Path, State in Internal.ConfigRegistry do
+if FullPrefix == nil or StartsWith(Path, FullPrefix) then
+local Serialized = Internal.Serialize(State.value)
+if Serialized ~= nil then
+Values[Path] = Serialized
+end
+end
+end
+
+for Path, Serialized in Internal.PendingConfig do
+if Values[Path] == nil and (FullPrefix == nil or StartsWith(Path, FullPrefix)) then
+Values[Path] = Serialized
+end
+end
+return HttpService:JSONEncode({ meteor = Meteor.Version, name = Prefix, values = Values })
+end
+
+function Meteor.ImportConfig(Json, Prefix)
+local Ok, Data = pcall(HttpService.JSONDecode, HttpService, Json)
+if not Ok or type(Data) ~= "table" or type(Data.values) ~= "table" then
 return false, "That is not a valid Meteor config."
 end
-if prefix and data.name ~= nil and data.name ~= prefix then
-return false, `This config is for "{data.name}", not "{prefix}".`
+if Prefix and Data.name ~= nil and Data.name ~= Prefix then
+return false, `This config is for "{Data.name}", not "{Prefix}".`
 end
-local fullprefix = if prefix then prefix .. "." else nil
-local count = 0
-for path, serialized in data.values do
-if type(path) == "string" and (fullprefix == nil or startswith(path, fullprefix)) then
-local state = internal._configRegistry[path]
-if state then
-local success, value = pcall(internal._deserialize, serialized)
-if success and value ~= nil then
-state:set(value, true)
-count += 1
+local FullPrefix = if Prefix then Prefix .. "." else nil
+local Count = 0
+for Path, Serialized in Data.values do
+if type(Path) == "string" and (FullPrefix == nil or StartsWith(Path, FullPrefix)) then
+local State = Internal.ConfigRegistry[Path]
+if State then
+local Success, Value3 = pcall(Internal.Deserialize, Serialized)
+if Success and Value3 ~= nil then
+State:set(Value3, true)
+Count += 1
 end
 else
-internal._pendingConfig[path] = serialized
-count += 1
+Internal.PendingConfig[Path] = Serialized
+Count += 1
 end
 end
 end
-return true, `Loaded {count} settings.`
+return true, `Loaded {Count} settings.`
 end
 
---[=[
-@within Meteor
-@function ResetConfig
-@param prefix string? -- reset only paths starting with "<prefix>."
-
-Resets states to the value they were created with.
-]=]
-function meteor.ResetConfig(prefix)
-local fullprefix = if prefix then prefix .. "." else nil
-for path, state in internal._configRegistry do
-if fullprefix == nil or startswith(path, fullprefix) then
-state:reset()
+function Meteor.ResetConfig(Prefix)
+local FullPrefix = if Prefix then Prefix .. "." else nil
+for Path, State in Internal.ConfigRegistry do
+if FullPrefix == nil or StartsWith(Path, FullPrefix) then
+State:reset()
 end
 end
 end
 
---[=[
-@within Meteor
-@function ResetLayout
-
-Moves every window back to its default position (GUI tab -> Reset Layout).
-]=]
-function meteor.ResetLayout()
-for path, state in internal._configRegistry do
-if startswith(path, "@Window.") then
-state:reset()
+function Meteor.ResetLayout()
+for Path, State in Internal.ConfigRegistry do
+if StartsWith(Path, "@Window.") then
+State:reset()
 end
 end
-for path in internal._pendingConfig do
-if startswith(path, "@Window.") then
-internal._pendingConfig[path] = nil
+for Path in Internal.PendingConfig do
+if StartsWith(Path, "@Window.") then
+Internal.PendingConfig[Path] = nil
 end
 end
-internal._autoPlaceDirty = true
+Internal.AutoPlaceDirty = true
 end
 
-
-
-
-
-
-
-
-local savefolder = "meteorclient"
-local function canwrite()
+local SaveFolder = "meteorclient"
+local function CanWrite()
 return type(writefile) == "function" and type(readfile) == "function"
 end
-local function profilepath(name)
-return savefolder .. "/" .. name .. ".json"
+local function ProfilePath(Name)
+return SaveFolder .. "/" .. Name .. ".json"
 end
-local memorystorage = { _profiles = {}, persistent = canwrite() }
-function memorystorage:Save(name, data)
-self._profiles[name] = data
-if canwrite() then
-if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder(savefolder) then
-pcall(makefolder, savefolder)
+local MemoryStorage = { _profiles = {}, persistent = CanWrite() }
+function MemoryStorage:Save(Name, Data)
+self._profiles[Name] = Data
+if CanWrite() then
+if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder(SaveFolder) then
+pcall(makefolder, SaveFolder)
 end
-local written = pcall(writefile, profilepath(name), data)
-if not written then
-pcall(writefile, "MeteorClient-" .. name .. ".json", data)
+local Written = pcall(writefile, ProfilePath(Name), Data)
+if not Written then
+pcall(writefile, "MeteorClient-" .. Name .. ".json", Data)
 end
 end
 return true
 end
-function memorystorage:Load(name)
-if canwrite() then
-local ok, data = pcall(readfile, profilepath(name))
-if ok and type(data) == "string" then
-return data
+function MemoryStorage:Load(Name)
+if CanWrite() then
+local Ok, Data = pcall(readfile, ProfilePath(Name))
+if Ok and type(Data) == "string" then
+return Data
 end
-local ok2, data2 = pcall(readfile, "MeteorClient-" .. name .. ".json")
-if ok2 and type(data2) == "string" then
-return data2
-end
-end
-return self._profiles[name]
-end
-function memorystorage:List()
-local names, seen = {}, {}
-for name in self._profiles do
-names[#names + 1] = name
-seen[name] = true
-end
-if canwrite() and type(listfiles) == "function" then
-for _, file in listfiles(savefolder) do
-local name = string.match(file, "([^/\\]+)%.json$")
-if name and not seen[name] then
-names[#names + 1] = name
-seen[name] = true
+local Ok2, Data2 = pcall(readfile, "MeteorClient-" .. Name .. ".json")
+if Ok2 and type(Data2) == "string" then
+return Data2
 end
 end
+return self._profiles[Name]
 end
-return names
+function MemoryStorage:List()
+local Names, Seen = {}, {}
+for Name in self._profiles do
+Names[#Names + 1] = Name
+Seen[Name] = true
 end
-function memorystorage:Delete(name)
-self._profiles[name] = nil
-if canwrite() and type(delfile) == "function" then
-pcall(delfile, profilepath(name))
+if CanWrite() and type(listfiles) == "function" then
+for v, File in listfiles(SaveFolder) do
+local Name = string.match(File, "([^/\\]+)%.json$")
+if Name and not Seen[Name] then
+Names[#Names + 1] = Name
+Seen[Name] = true
+end
+end
+end
+return Names
+end
+function MemoryStorage:Delete(Name)
+self._profiles[Name] = nil
+if CanWrite() and type(delfile) == "function" then
+pcall(delfile, ProfilePath(Name))
 end
 return true
 end
 
-
---[=[
-@within Meteor
-@function SetStorage
-@param adapter { Save: (self, name, data) -> boolean, Load: (self, name) -> string?, List: (self) -> {string}, Delete: (self, name) -> boolean }
-]=]
-function meteor.SetStorage(adapter)
-internal._storage = adapter
+function Meteor.SetStorage(Adapter)
+Internal.Storage = Adapter
 end
 
-function internal._getStorage()
-if internal._storage then
-return internal._storage
+function Internal.GetStorage()
+if Internal.Storage then
+return Internal.Storage
 end
-internal._storage = memorystorage
-return internal._storage
-end
-
-local autosave = "__autosave"
-
-local function validprofilename(name)
-return type(name) == "string" and #name > 0 and #name <= 40 and name ~= autosave
+Internal.Storage = MemoryStorage
+return Internal.Storage
 end
 
---[=[
-@within Meteor
-@function SaveProfile
-@param name string
-@return (boolean, string?) -- yields
+local Autosave = "__autosave"
 
-Saves every config value to a profile (ProfilesTab -> Save).
-]=]
-function meteor.SaveProfile(name)
-if not validprofilename(name) then
+local function ValidProfileName(Name)
+return type(Name) == "string" and #Name > 0 and #Name <= 40 and Name ~= Autosave
+end
+
+function Meteor.SaveProfile(Name)
+if not ValidProfileName(Name) then
 return false, "Invalid profile name."
 end
-local storage = internal._getStorage()
-local ok, result = pcall(storage.Save, storage, name, meteor.ExportConfig())
-if not ok or result == false then
-return false, if ok then "Save failed." else tostring(result)
+local Storage = Internal.GetStorage()
+local Ok, Result = pcall(Storage.Save, Storage, Name, Meteor.ExportConfig())
+if not Ok or Result == false then
+return false, if Ok then "Save failed." else tostring(Result)
 end
-internal._profilesDirty = true
+Internal.ProfilesDirty = true
 return true
 end
 
---[=[
-@within Meteor
-@function LoadProfile
-@param name string
-@return (boolean, string?) -- yields
-]=]
-function meteor.LoadProfile(name)
-local storage = internal._getStorage()
-local ok, data = pcall(storage.Load, storage, name)
-if not ok then
-return false, tostring(data)
+function Meteor.LoadProfile(Name)
+local Storage = Internal.GetStorage()
+local Ok, Data = pcall(Storage.Load, Storage, Name)
+if not Ok then
+return false, tostring(Data)
 end
-if type(data) ~= "string" then
+if type(Data) ~= "string" then
 return false, "Profile not found."
 end
-return meteor.ImportConfig(data)
+return Meteor.ImportConfig(Data)
 end
 
---[=[
-@within Meteor
-@function DeleteProfile
-@param name string
-@return boolean -- yields
-]=]
-function meteor.DeleteProfile(name)
-local storage = internal._getStorage()
-local ok, result = pcall(storage.Delete, storage, name)
-if ok and result ~= false then
-internal._profilesDirty = true
+function Meteor.DeleteProfile(Name)
+local Storage = Internal.GetStorage()
+local Ok, Result = pcall(Storage.Delete, Storage, Name)
+if Ok and Result ~= false then
+Internal.ProfilesDirty = true
 return true
 end
 return false
 end
 
---[=[
-@within Meteor
-@function GetProfiles
-@return {string} -- yields
-]=]
-function meteor.GetProfiles()
-local storage = internal._getStorage()
-local ok, names = pcall(storage.List, storage)
-if not ok or type(names) ~= "table" then
+function Meteor.GetProfiles()
+local Storage = Internal.GetStorage()
+local Ok, Names = pcall(Storage.List, Storage)
+if not Ok or type(Names) ~= "table" then
 return {}
 end
-local list = {}
-for _, name in names do
-if name ~= autosave then
-table.insert(list, name)
+local List = {}
+for v, Name in Names do
+if Name ~= Autosave then
+table.insert(List, Name)
 end
 end
-table.sort(list)
-return list
+table.sort(List)
+return List
 end
 
---[=[
-@within Meteor
-@function IsStoragePersistent
-@return boolean -- true when profiles survive rejoining
-]=]
-function meteor.IsStoragePersistent()
-return internal._getStorage().persistent == true
+function Meteor.IsStoragePersistent()
+return Internal.GetStorage().persistent == true
 end
 
-function internal._saveNow()
-local storage = internal._getStorage()
-internal._configDirty = false
-return pcall(storage.Save, storage, autosave, meteor.ExportConfig())
+function Internal.SaveNow()
+local Storage = Internal.GetStorage()
+Internal.ConfigDirty = false
+return pcall(Storage.Save, Storage, Autosave, Meteor.ExportConfig())
 end
 
---[=[
-@within Meteor
-@function Save
-Saves the current config right away (it is also autosaved).
-]=]
-function meteor.Save()
-task.spawn(internal._saveNow)
+function Meteor.Save()
+task.spawn(Internal.SaveNow)
 end
 
-internal._autosave = internal._newState(true)
-internal._autosaveInterval = internal._newState(15)
+Internal.Autosave = Internal.NewState(true)
+Internal.AutosaveInterval = Internal.NewState(15)
 
-
-
-function internal._loadAutosave()
-local storage = internal._getStorage()
-local ok, data = pcall(storage.Load, storage, autosave)
-if ok and type(data) == "string" then
-meteor.ImportConfig(data)
+function Internal.LoadAutosave()
+local Storage = Internal.GetStorage()
+local Ok, Data = pcall(Storage.Load, Storage, Autosave)
+if Ok and type(Data) == "string" then
+Meteor.ImportConfig(Data)
 end
-internal._configLoaded = true
-internal._configDirty = false
+Internal.ConfigLoaded = true
+Internal.ConfigDirty = false
 end
 
-internal._autosaveElapsed = 0
-function internal._tickAutosave(dt)
-if not internal._configLoaded then
-internal._loadAutosave()
+Internal.AutosaveElapsed = 0
+function Internal.TickAutosave(Dt)
+if not Internal.ConfigLoaded then
+Internal.LoadAutosave()
 return
 end
-internal._autosaveElapsed += dt
-if internal._autosaveElapsed < internal._autosaveInterval.value then
+Internal.AutosaveElapsed += Dt
+if Internal.AutosaveElapsed < Internal.AutosaveInterval.value then
 return
 end
-internal._autosaveElapsed = 0
-if internal._configDirty and internal._autosave.value then
-internal._saveNow()
+Internal.AutosaveElapsed = 0
+if Internal.ConfigDirty and Internal.Autosave.value then
+Internal.SaveNow()
 end
 end
 
-table.insert(internal._systems, function()
-task.spawn(internal._loadAutosave)
+table.insert(Internal.Systems, function()
+task.spawn(Internal.LoadAutosave)
 end)
 
+Internal.Whitelist = Internal.NewState({})
+Meteor.RegisterConfig("@Whitelist", Internal.Whitelist)
 
+Internal.WhitelistEnabled = Internal.NewState({})
+Meteor.RegisterConfig("@Whitelist.Features", Internal.WhitelistEnabled)
 
-
-
-
-
-
-
-
-
-internal._whitelist = internal._newState({})
-meteor.RegisterConfig("@Whitelist", internal._whitelist)
-
-internal._whitelistEnabled = internal._newState({})
-meteor.RegisterConfig("@Whitelist.Features", internal._whitelistEnabled)
-
-local function entrykey(entry)
-return string.lower(tostring(entry))
+local function EntryKey(Entry)
+return string.lower(tostring(Entry))
 end
 
-local function cleanentryname(name)
-name = tostring(name)
-name = string.gsub(name, "^%s+", "")
-name = string.gsub(name, "%s+$", "")
-return name
+local function CleanEntryName(Name)
+Name = tostring(Name)
+Name = string.gsub(Name, "^%s+", "")
+Name = string.gsub(Name, "%s+$", "")
+return Name
 end
 
---[=[
-@within Meteor
-@function GetWhitelist
-@return { { name: string, id: number? } }
-
-Every whitelist entry, in the order it was added. The Friends tab edits this list.
-]=]
-function meteor.GetWhitelist()
-return internal._whitelist.value
+function Meteor.GetWhitelist()
+return Internal.Whitelist.value
 end
 
---[=[
-@within Meteor
-@function IsWhitelisted
-@param target Player | string | number
-@param feature string? -- only return true when the whitelist is enabled for this feature
-@return boolean
-]=]
-function meteor.IsWhitelisted(target, feature)
-if feature ~= nil and internal._whitelistEnabled.value[feature] == false then
+function Meteor.IsWhitelisted(Target, Feature)
+if Feature ~= nil and Internal.WhitelistEnabled.value[Feature] == false then
 return false
 end
-local name, id
-if typeof(target) == "Instance" then
-name = target.Name
-id = (pcall(function()
-return target.UserId
-end) and target.UserId) or nil
-elseif typeof(target) == "number" then
-id = target
+local Name, Id2
+if typeof(Target) == "Instance" then
+Name = Target.Name
+Id2 = (pcall(function()
+return Target.UserId
+end) and Target.UserId) or nil
+elseif typeof(Target) == "number" then
+Id2 = Target
 else
-name = tostring(target)
+Name = tostring(Target)
 end
-local lowername = if name then string.lower(name) else nil
-for _, entry in internal._whitelist.value do
-if lowername and entry.name and string.lower(entry.name) == lowername then
+local LowerName = if Name then string.lower(Name) else nil
+for v, Entry in Internal.Whitelist.value do
+if LowerName and Entry.name and string.lower(Entry.name) == LowerName then
 return true
 end
-if id and entry.id and entry.id == id then
+if Id2 and Entry.id and Entry.id == Id2 then
 return true
 end
 end
 return false
 end
 
---[=[
-@within Meteor
-@function AddWhitelist
-@param name string | number
-@return boolean -- false if the entry is already there
-]=]
-function meteor.AddWhitelist(name)
-name = cleanentryname(name)
-if name == "" or meteor.IsWhitelisted(name) then
+function Meteor.AddWhitelist(Name)
+Name = CleanEntryName(Name)
+if Name == "" or Meteor.IsWhitelisted(Name) then
 return false
 end
-local list = table.clone(internal._whitelist.value)
-if tonumber(name) then
-table.insert(list, { name = "User " .. name, id = tonumber(name) })
+local List = table.clone(Internal.Whitelist.value)
+if tonumber(Name) then
+table.insert(List, { name = "User " .. Name, id = tonumber(Name) })
 else
-table.insert(list, { name = name })
+table.insert(List, { name = Name })
 end
-internal._whitelist:set(list)
-local entryname = name
-if tonumber(name) == nil then
+Internal.Whitelist:set(List)
+local EntryName = Name
+if tonumber(Name) == nil then
 task.spawn(function()
-local ok, userid = pcall(players.GetUserIdFromNameAsync, players, entryname)
-if ok and userid then
-local updated = {}
-for _, item in internal._whitelist.value do
-if string.lower(item.name) == string.lower(entryname) then
-table.insert(updated, { name = item.name, id = userid })
+local Ok, UserId = pcall(Players.GetUserIdFromNameAsync, Players, EntryName)
+if Ok and UserId then
+local Updated = {}
+for v, Item in Internal.Whitelist.value do
+if string.lower(Item.name) == string.lower(EntryName) then
+table.insert(Updated, { name = Item.name, id = UserId })
 else
-table.insert(updated, item)
+table.insert(Updated, Item)
 end
 end
-internal._whitelist:set(updated)
+Internal.Whitelist:set(Updated)
 end
 end)
 end
 return true
 end
 
---[=[
-@within Meteor
-@function RemoveWhitelist
-@param name string | number
-]=]
-function meteor.RemoveWhitelist(name)
-local key = entrykey(name)
-local list = {}
-for _, entry in internal._whitelist.value do
-local matches = string.lower(entry.name) == key or (tonumber(name) and entry.id == tonumber(name))
-if not matches then
-table.insert(list, entry)
+function Meteor.RemoveWhitelist(Name)
+local Key = EntryKey(Name)
+local List = {}
+for v, Entry in Internal.Whitelist.value do
+local Matches = string.lower(Entry.name) == Key or (tonumber(Name) and Entry.id == tonumber(Name))
+if not Matches then
+table.insert(List, Entry)
 end
 end
-internal._whitelist:set(list)
+Internal.Whitelist:set(List)
 end
 
---[=[
-@within Meteor
-@function SetWhitelistEnabled
-@param feature string -- e.g. "esp", "tracers", "nametags"
-@param enabled boolean -- true: only whitelisted targets are affected; false: never affect them
-]=]
-function meteor.SetWhitelistEnabled(feature, enabled)
-local current = table.clone(internal._whitelistEnabled.value)
-current[feature] = enabled == true
-internal._whitelistEnabled:set(current)
+function Meteor.SetWhitelistEnabled(Feature, Enabled)
+local Current = table.clone(Internal.WhitelistEnabled.value)
+Current[Feature] = Enabled == true
+Internal.WhitelistEnabled:set(Current)
 end
 
---[=[
-@within Meteor
-@function IsWhitelistEnabled
-@param feature string
-@return boolean
-]=]
-function meteor.IsWhitelistEnabled(feature)
-return internal._whitelistEnabled.value[feature] ~= false
+function Meteor.IsWhitelistEnabled(Feature)
+return Internal.WhitelistEnabled.value[Feature] ~= false
 end
 
-
-function meteor.GetFriends()
-return meteor.GetWhitelist()
+function Meteor.GetFriends()
+return Meteor.GetWhitelist()
 end
 
-function meteor.IsFriend(player)
-return meteor.IsWhitelisted(player)
+function Meteor.IsFriend(Player)
+return Meteor.IsWhitelisted(Player)
 end
 
-function meteor.AddFriend(name)
-return meteor.AddWhitelist(name)
+function Meteor.AddFriend(Name)
+return Meteor.AddWhitelist(Name)
 end
 
-function meteor.RemoveFriend(name)
-return meteor.RemoveWhitelist(name)
+function Meteor.RemoveFriend(Name)
+return Meteor.RemoveWhitelist(Name)
 end
 
-
-
-
-
-
-
-function meteor.SendChat(message)
+function Meteor.SendChat(Message)
 task.spawn(function()
 pcall(function()
-local channels = textchatservice:FindFirstChild("TextChannels")
-local general = channels and channels:FindFirstChild("RBXGeneral")
-if general then
-general:SendAsync(message)
+local Channels = TextChatService:FindFirstChild("TextChannels")
+local General = Channels and Channels:FindFirstChild("RBXGeneral")
+if General then
+General:SendAsync(Message)
 end
 end)
 end)
 end
 
-
-
-
-
-
-
-internal._hudActiveState = internal._newState(true)
-meteor.RegisterConfig("@Hud.Active", internal._hudActiveState)
-internal._hudActiveState:onChange(function(value)
-internal._hudActive = value
-internal._updateVisibility()
+Internal.HudActiveState = Internal.NewState(true)
+Meteor.RegisterConfig("@Hud.Active", Internal.HudActiveState)
+Internal.HudActiveState:OnChange(function(Value3)
+Internal.HudActive = Value3
+Internal.UpdateVisibility()
 end)
 
---[=[
-@within Meteor
-@function SetHudEditing
-@param editing boolean
-
-Opens the HUD editor (HUD tab -> Edit): the GUI is hidden and HUD elements can be dragged.
-]=]
-function meteor.SetHudEditing(editing)
-internal._hudEditing = editing == true
-if editing then
-internal._closePopup()
-internal._closeScreens()
+function Meteor.SetHudEditing(Editing)
+Internal.HudEditing = Editing == true
+if Editing then
+Internal.ClosePopup()
+Internal.CloseScreens()
 end
-internal._updateVisibility()
-for _, widget in internal._VDOM do
-if widget._isHud then
-widget._editOutline.Visible = internal._hudEditing
+Internal.UpdateVisibility()
+for v, Widget in Internal.VDOM do
+if Widget._isHud then
+Widget._editOutline.Visible = Internal.HudEditing
 end
 end
 end
 
-table.insert(internal._systems, function()
-internal._hudActive = internal._hudActiveState.value
-local bar = internal._layers.HudEditorBar
-local hint = widgets.label({
-Size = UDim2.fromOffset(0, rowheight(internal._rootConfig)),
+table.insert(Internal.Systems, function()
+Internal.HudActive = Internal.HudActiveState.value
+local Bar2 = Internal.Layers.HudEditorBar
+local Hint = Widgets.Label({
+Size = UDim2.fromOffset(0, RowHeight(Internal.RootConfig)),
 AutomaticSize = Enum.AutomaticSize.X,
 BackgroundTransparency = 0,
 Text = "  Drag elements to move them  ",
 LayoutOrder = 1,
-Parent = bar,
+Parent = Bar2,
 })
-hint.BackgroundTransparency = 0
-internal._theme(hint, { BackgroundColor3 = "BackgroundColor", BackgroundTransparency = "BackgroundTransparency" })
-internal._buildButton(bar, "Done", function()
-meteor.SetHudEditing(false)
+Hint.BackgroundTransparency = 0
+Internal.Theme(Hint, { BackgroundColor3 = "BackgroundColor", BackgroundTransparency = "BackgroundTransparency" })
+Internal.BuildButton(Bar2, "Done", function()
+Meteor.SetHudEditing(false)
 end, { inline = true }).Instance.LayoutOrder = 2
 end)
 
-local function hudsize()
-local hud = internal._layers.Hud
-local scale = math.max(internal._rootConfig.HudScale or 1, 0.1)
-local size = hud.AbsoluteSize / scale
-if size.X <= 0 then
-local camera = workspace.CurrentCamera
-size = (if camera then camera.ViewportSize else Vector2.new(1280, 720)) / scale
+local function HudSize()
+local Hud2 = Internal.Layers.Hud
+local Scale = math.max(Internal.RootConfig.HudScale or 1, 0.1)
+local Size = Hud2.AbsoluteSize / Scale
+if Size.X <= 0 then
+local Camera = workspace.CurrentCamera
+Size = (if Camera then Camera.ViewportSize else Vector2.new(1280, 720)) / Scale
 end
-return size, scale
-end
-
-local function applyhudposition(widget)
-local holder = widget.Instance
-local position = widget.state.position.value
-local anchorx, anchory = position[1], position[2]
-holder.AnchorPoint = Vector2.new(anchorx, anchory)
-holder.Position = UDim2.new(anchorx, position[3], anchory, position[4])
-if widget._onAlign then
-widget._onAlign(anchorx)
-end
+return Size, Scale
 end
 
+local function ApplyHudPosition(Widget)
+local Holder = Widget.Instance
+local Position = Widget.state.position.value
+local AnchorX, AnchorY = Position[1], Position[2]
+Holder.AnchorPoint = Vector2.new(AnchorX, AnchorY)
+Holder.Position = UDim2.new(AnchorX, Position[3], AnchorY, Position[4])
+if Widget._onAlign then
+Widget._onAlign(AnchorX)
+end
+end
 
-local function setuphudelement(widget, holder)
-widget._isHud = true
-local outline = widgets.frame({
+local function SetupHudElement(Widget, Holder)
+Widget._isHud = true
+local Outline = Widgets.Frame({
 Name = "EditOutline",
 Position = UDim2.fromOffset(-2, -2),
 Size = UDim2.new(1, 4, 1, 4),
-Visible = internal._hudEditing,
+Visible = Internal.HudEditing,
 ZIndex = 0,
 BackgroundTransparency = 0.85,
-Parent = holder,
+Parent = Holder,
 })
-internal._theme(outline, { BackgroundColor3 = "AccentColor" })
-local stroke = widgets.new("UIStroke", { Thickness = 1, Parent = outline })
-internal._theme(stroke, { Color = "AccentColor" })
-widget._editOutline = outline
+Internal.Theme(Outline, { BackgroundColor3 = "AccentColor" })
+local Stroke = Widgets.New("UIStroke", { Thickness = 1, Parent = Outline })
+Internal.Theme(Stroke, { Color = "AccentColor" })
+Widget._editOutline = Outline
 
-widgets.connect(widget, holder.InputBegan, function(input)
-if not internal._hudEditing or not widgets.isClick(input) then
+Widgets.Connect(Widget, Holder.InputBegan, function(Input)
+if not Internal.HudEditing or not Widgets.IsClick(Input) then
 return
 end
-local size, scale = hudsize()
-local hud = internal._layers.Hud
-local start = (holder.AbsolutePosition - hud.AbsolutePosition) / scale
-local elementsize = holder.AbsoluteSize / scale
-local topleft = start
-widgets.beginDrag(input, function(delta)
-topleft = Vector2.new(
-math.clamp(start.X + delta.X / scale, 0, math.max(0, size.X - elementsize.X)),
-math.clamp(start.Y + delta.Y / scale, 0, math.max(0, size.Y - elementsize.Y))
+local Size, Scale = HudSize()
+local Hud2 = Internal.Layers.Hud
+local Start = (Holder.AbsolutePosition - Hud2.AbsolutePosition) / Scale
+local ElementSize = Holder.AbsoluteSize / Scale
+local TopLeft = Start
+Widgets.BeginDrag(Input, function(Delta2)
+TopLeft = Vector2.new(
+math.clamp(Start.X + Delta2.X / Scale, 0, math.max(0, Size.X - ElementSize.X)),
+math.clamp(Start.Y + Delta2.Y / Scale, 0, math.max(0, Size.Y - ElementSize.Y))
 )
-holder.AnchorPoint = Vector2.zero
-holder.Position = UDim2.fromOffset(topleft.X, topleft.Y)
+Holder.AnchorPoint = Vector2.zero
+Holder.Position = UDim2.fromOffset(TopLeft.X, TopLeft.Y)
 end, function()
-local center = topleft + elementsize / 2
-local anchorx = if center.X < size.X / 3 then 0 elseif center.X > size.X * 2 / 3 then 1 else 0.5
-local anchory = if center.Y < size.Y / 3 then 0 elseif center.Y > size.Y * 2 / 3 then 1 else 0.5
-local offsetx = topleft.X + anchorx * elementsize.X - anchorx * size.X
-local offsety = topleft.Y + anchory * elementsize.Y - anchory * size.Y
-widget.state.position:set({ anchorx, anchory, math.round(offsetx), math.round(offsety) })
+local Center = TopLeft + ElementSize / 2
+local AnchorX = if Center.X < Size.X / 3 then 0 elseif Center.X > Size.X * 2 / 3 then 1 else 0.5
+local AnchorY = if Center.Y < Size.Y / 3 then 0 elseif Center.Y > Size.Y * 2 / 3 then 1 else 0.5
+local OffsetX = TopLeft.X + AnchorX * ElementSize.X - AnchorX * Size.X
+local OffsetY = TopLeft.Y + AnchorY * ElementSize.Y - AnchorY * Size.Y
+Widget.state.position:set({ AnchorX, AnchorY, math.round(OffsetX), math.round(OffsetY) })
 end)
 end)
 end
 
-local function hudgeneratestate(widget, defaultanchor, defaultoffset)
-local anchor = widget.arguments.Anchor or defaultanchor or Vector2.new(0, 0)
-local offset = widget.arguments.Offset or defaultoffset or Vector2.new(4, 4)
-internal._defaultStates(widget, { position = { anchor.X, anchor.Y, offset.X, offset.Y } })
+local function HudGenerateState(Widget, DefaultAnchor, DefaultOffset)
+local Anchor = Widget.arguments.Anchor or DefaultAnchor or Vector2.new(0, 0)
+local Offset = Widget.arguments.Offset or DefaultOffset or Vector2.new(4, 4)
+Internal.DefaultStates(Widget, { position = { Anchor.X, Anchor.Y, Offset.X, Offset.Y } })
 end
 
-local function hudconfigpaths(widget)
-local name = widget.arguments.Name
-if name == nil then
+local function HudConfigPaths(Widget)
+local Name = Widget.arguments.Name
+if Name == nil then
 return nil
 end
-return { position = "@Hud." .. name .. ".Position" }
+return { position = "@Hud." .. Name .. ".Position" }
 end
 
---[=[
-@class HudText
-A HUD text element (MeteorTextHud). Always visible, even when the GUI is closed. Supports rich text;
-use `Meteor.HudColor(n)` for Meteor's #0 - #3 text colours.
-
-```lua
-Meteor.HudText({"FPS", `FPS: {Meteor.HudColor(1)}{fps}</font>`, Vector2.new(0, 0), Vector2.new(4, 22)})
-```
-
-hasState = true
-Arguments = { Name: string, Text: string, Anchor: Vector2?, Offset: Vector2? }
-State = { position: State<{number}>? } -- { anchorX, anchorY, offsetX, offsetY }
-]=]
-internal.WidgetConstructor("HudText", {
-hasState = true,
-hasChildren = false,
+Internal.WidgetConstructor("HudText", {
+HasState = true,
+HasChildren = false,
 Layer = "Hud",
 Args = { Name = 1, Text = 2, Anchor = 3, Offset = 4 },
-Generate = function(widget)
-local holder = widgets.frame({ Name = "HudText", Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY })
-local label2 = widgets.label({
+Generate = function(Widget)
+local Holder = Widgets.Frame({ Name = "HudText", Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY })
+local Label = Widgets.Label({
 Size = UDim2.fromOffset(0, 0),
 AutomaticSize = Enum.AutomaticSize.XY,
 RichText = true,
 TextStrokeTransparency = 0.75,
 TextXAlignment = Enum.TextXAlignment.Left,
 ZIndex = 1,
-Parent = holder,
+Parent = Holder,
 })
-internal._theme(label2, { TextColor3 = "HudTextColor" })
-widget._label = label2
-widget._onAlign = function(anchorx)
-label2.TextXAlignment = if anchorx == 1 then Enum.TextXAlignment.Right elseif anchorx == 0.5 then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
+Internal.Theme(Label, { TextColor3 = "HudTextColor" })
+Widget._label = Label
+Widget._onAlign = function(AnchorX)
+Label.TextXAlignment = if AnchorX == 1 then Enum.TextXAlignment.Right elseif AnchorX == 0.5 then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left
 end
-setuphudelement(widget, holder)
-return holder
+SetupHudElement(Widget, Holder)
+return Holder
 end,
-Update = function(widget)
-widget._label.Text = tostring(widget.arguments.Text or "")
+Update = function(Widget)
+Widget._label.Text = tostring(Widget.arguments.Text or "")
 end,
-GenerateState = function(widget)
-hudgeneratestate(widget)
+GenerateState = function(Widget)
+HudGenerateState(Widget)
 end,
-UpdateState = applyhudposition,
-ConfigPaths = hudconfigpaths,
+UpdateState = ApplyHudPosition,
+ConfigPaths = HudConfigPaths,
 })
 
---[=[
-@within Meteor
-@function HudColor
-@param index number -- 0 white, 1 grey, 2 green, 3 red (Hud "text-colors")
-@return string -- an opening rich text <font> tag
-]=]
-function meteor.HudColor(index)
-local config = internal._rootConfig
-local color = if index == 1 then config.HudSecondaryColor elseif index == 2 then config.HudPositiveColor elseif index == 3 then config.HudNegativeColor else config.HudTextColor
-return `<font color="{widgets.colorToHex(color)}">`
+function Meteor.HudColor(Index)
+local Config = Internal.RootConfig
+local Color = if Index == 1 then Config.HudSecondaryColor elseif Index == 2 then Config.HudPositiveColor elseif Index == 3 then Config.HudNegativeColor else Config.HudTextColor
+return `<font color="{Widgets.ColorToHex(Color)}">`
 end
 
-local function stablehue(text)
-local hash = 0
-for index = 1, #text do
-hash = (hash * 31 + string.byte(text, index)) % 1000003
+local function StableHue(Text2)
+local Hash = 0
+for Index = 1, #Text2 do
+Hash = (Hash * 31 + string.byte(Text2, Index)) % 1000003
 end
-return (hash % 360) / 360
+return (Hash % 360) / 360
 end
 
---[=[
-@class ActiveModules
-The "Active Modules" HUD element (ActiveModulesHud): every enabled module, sorted, in rainbow / flat / random colours.
-
-hasState = true
-Arguments = {
-Name: string? = "Active Modules",
-Sort: ("Biggest" | "Smallest" | "Alphabetical")? = "Biggest",
-ColorMode: ("Rainbow" | "Flat" | "Random")? = "Rainbow",
-ShowInfo: boolean? = true,
-ShowKeybind: boolean? = false,
-FlatColor: Color3?,
-Anchor: Vector2? = (1, 0),
-Offset: Vector2? = (-4, 4),
-RainbowSpeed: number? = 0.05,
-RainbowSpread: number? = 0.01,
-Background: boolean? = false,
-}
-]=]
-internal.WidgetConstructor("ActiveModules", {
-hasState = true,
-hasChildren = false,
+Internal.WidgetConstructor("ActiveModules", {
+HasState = true,
+HasChildren = false,
 Layer = "Hud",
 Args = { Name = 1, Sort = 2, ColorMode = 3, ShowInfo = 4, ShowKeybind = 5, FlatColor = 6, Anchor = 7, Offset = 8, RainbowSpeed = 9, RainbowSpread = 10, Background = 11 },
-Generate = function(widget)
-local holder = widgets.frame({ Name = "ActiveModules", Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY })
-local layout = widgets.UIListLayout(holder, Enum.FillDirection.Vertical, 0)
-widget._layout = layout
-widget._lines = {}
-widget._onAlign = function(anchorx)
-layout.HorizontalAlignment = if anchorx == 1 then Enum.HorizontalAlignment.Right elseif anchorx == 0.5 then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left
-widget._signature = nil
+Generate = function(Widget)
+local Holder = Widgets.Frame({ Name = "ActiveModules", Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY })
+local Layout = Widgets.UIListLayout(Holder, Enum.FillDirection.Vertical, 0)
+Widget._layout = Layout
+Widget._lines = {}
+Widget._onAlign = function(AnchorX)
+Layout.HorizontalAlignment = if AnchorX == 1 then Enum.HorizontalAlignment.Right elseif AnchorX == 0.5 then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left
+Widget._signature = nil
 end
-setuphudelement(widget, holder)
-return holder
+SetupHudElement(Widget, Holder)
+return Holder
 end,
-Update = function(widget)
-widget._signature = nil
+Update = function(Widget)
+Widget._signature = nil
 end,
-GenerateState = function(widget)
-hudgeneratestate(widget, Vector2.new(1, 0), Vector2.new(-4, 4))
+GenerateState = function(Widget)
+HudGenerateState(Widget, Vector2.new(1, 0), Vector2.new(-4, 4))
 end,
-UpdateState = applyhudposition,
-OnInsert = function(widget)
-local arguments = widget.arguments
-local config = internal._rootConfig
-local showinfo = arguments.ShowInfo ~= false
-local showkeybind = arguments.ShowKeybind == true
-local secondary = widgets.colorToHex(config.HudSecondaryColor)
+UpdateState = ApplyHudPosition,
+OnInsert = function(Widget)
+local Arguments = Widget.arguments
+local Config = Internal.RootConfig
+local ShowInfo = Arguments.ShowInfo ~= false
+local ShowKeybind = Arguments.ShowKeybind == true
+local Secondary = Widgets.ColorToHex(Config.HudSecondaryColor)
 
+local Entries = {}
+for v, ModuleWidget2 in Internal.Modules do
+if ModuleWidget2.state.IsEnabled.value then
+local Text2 = ModuleWidget2._title
+local Plain = Text2
+local Info2 = ModuleWidget2.arguments.Info
+if ShowInfo and Info2 ~= nil and Info2 ~= "" then
+Text2 ..= ` <font color="{Secondary}">{Info2}</font>`
+Plain ..= " " .. Info2
+end
+local Key = ModuleWidget2.state.keybind.value
+if ShowKeybind and Key ~= Enum.KeyCode.Unknown then
+local KeyName = Widgets.KeyName(Key)
+Text2 ..= ` <font color="{Secondary}">[{KeyName}]</font>`
+Plain ..= ` [{KeyName}]`
+end
+table.insert(Entries, { title = ModuleWidget2._title, text = Text2, plain = Plain })
+end
+end
+if #Entries == 0 and Internal.HudEditing then
+table.insert(Entries, { title = "Active Modules", text = "Active Modules", plain = "Active Modules" })
+end
 
-local entries = {}
-for _, modulewidget2 in internal._modules do
-if modulewidget2.state.isEnabled.value then
-local text = modulewidget2._title
-local plain = text
-local info = modulewidget2.arguments.Info
-if showinfo and info ~= nil and info ~= "" then
-text ..= ` <font color="{secondary}">{info}</font>`
-plain ..= " " .. info
-end
-local key = modulewidget2.state.keybind.value
-if showkeybind and key ~= Enum.KeyCode.Unknown then
-local keyname = widgets.keyName(key)
-text ..= ` <font color="{secondary}">[{keyname}]</font>`
-plain ..= ` [{keyname}]`
-end
-table.insert(entries, { title = modulewidget2._title, text = text, plain = plain })
-end
-end
-if #entries == 0 and internal._hudEditing then
-table.insert(entries, { title = "Active Modules", text = "Active Modules", plain = "Active Modules" })
-end
-
-local sort = arguments.Sort or "Biggest"
-if sort == "Alphabetical" then
-table.sort(entries, function(a, b)
-return a.plain < b.plain
+local Sort = Arguments.Sort or "Biggest"
+if Sort == "Alphabetical" then
+table.sort(Entries, function(A, B)
+return A.plain < B.plain
 end)
 else
-for _, entry in entries do
-entry.width = widgets.textWidth(entry.plain)
+for v, Entry in Entries do
+Entry.width = Widgets.TextWidth(Entry.plain)
 end
-table.sort(entries, function(a, b)
-if a.width == b.width then
-return a.plain < b.plain
+table.sort(Entries, function(A, B)
+if A.width == B.width then
+return A.plain < B.plain
 end
-if sort == "Smallest" then
-return a.width < b.width
+if Sort == "Smallest" then
+return A.width < B.width
 end
-return a.width > b.width
+return A.width > B.width
 end)
 end
 
-local signatureparts = {}
-for _, entry in entries do
-table.insert(signatureparts, entry.text)
+local SignatureParts = {}
+for v, Entry in Entries do
+table.insert(SignatureParts, Entry.text)
 end
-local signature = table.concat(signatureparts, "\n")
-if signature ~= widget._signature then
-widget._signature = signature
-for _, line in widget._lines do
-line:Destroy()
+local Signature = table.concat(SignatureParts, "\n")
+if Signature ~= Widget._signature then
+Widget._signature = Signature
+for v, Line2 in Widget._lines do
+Line2:Destroy()
 end
-table.clear(widget._lines)
-local anchorx = widget.state.position.value[1]
-for index, entry in entries do
-local line2 = widgets.label({
+table.clear(Widget._lines)
+local AnchorX = Widget.state.position.value[1]
+for Index, Entry in Entries do
+local Line = Widgets.Label({
 Name = "Line",
-Size = UDim2.fromOffset(0, config.TextSize + 2),
+Size = UDim2.fromOffset(0, Config.TextSize + 2),
 AutomaticSize = Enum.AutomaticSize.X,
 RichText = true,
-Text = entry.text,
+Text = Entry.text,
 TextStrokeTransparency = 0.75,
-TextXAlignment = if anchorx == 1 then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left,
-LayoutOrder = index,
-BackgroundTransparency = if arguments.Background then 0.8 else 1,
+TextXAlignment = if AnchorX == 1 then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left,
+LayoutOrder = Index,
+BackgroundTransparency = if Arguments.Background then 0.8 else 1,
 BackgroundColor3 = Color3.fromRGB(25, 25, 25),
 ZIndex = 1,
-Parent = widget.Instance,
+Parent = Widget.Instance,
 })
-line2.BackgroundTransparency = if arguments.Background then 0.8 else 1
-internal._themed[line2].TextColor3 = nil
-line2:SetAttribute("Title", entry.title)
-table.insert(widget._lines, line2)
+Line.BackgroundTransparency = if Arguments.Background then 0.8 else 1
+Internal.Themed[Line].TextColor3 = nil
+Line:SetAttribute("Title", Entry.title)
+table.insert(Widget._lines, Line)
 end
 end
 
-
-local colormode = arguments.ColorMode or "Rainbow"
-local speed = arguments.RainbowSpeed or 0.05
-local spread = arguments.RainbowSpread or 0.01
-local base = (os.clock() * speed * 2) % 1
-for index, line2 in widget._lines do
-if colormode == "Flat" then
-line2.TextColor3 = arguments.FlatColor or Color3.fromRGB(225, 25, 25)
-elseif colormode == "Random" then
-line2.TextColor3 = Color3.fromHSV(stablehue(line2:GetAttribute("Title") or ""), 0.8, 1)
+local ColorMode = Arguments.ColorMode or "Rainbow"
+local Speed = Arguments.RainbowSpeed or 0.05
+local Spread = Arguments.RainbowSpread or 0.01
+local Base = (os.clock() * Speed * 2) % 1
+for Index, Line in Widget._lines do
+if ColorMode == "Flat" then
+Line.TextColor3 = Arguments.FlatColor or Color3.fromRGB(225, 25, 25)
+elseif ColorMode == "Random" then
+Line.TextColor3 = Color3.fromHSV(StableHue(Line:GetAttribute("Title") or ""), 0.8, 1)
 else
-line2.TextColor3 = Color3.fromHSV((base + index * spread * 5) % 1, 1, 1)
+Line.TextColor3 = Color3.fromHSV((Base + Index * Spread * 5) % 1, 1, 1)
 end
 end
 end,
-ConfigPaths = hudconfigpaths,
+ConfigPaths = HudConfigPaths,
 })
 
---[=[
-@class Image
-An image (WTexture), e.g. a player's head in the Friends tab.
-
-Arguments = { Image: string, Size: (number | Vector2)? }
-]=]
-internal.WidgetConstructor("Image", {
-hasState = false,
-hasChildren = false,
+Internal.WidgetConstructor("Image", {
+HasState = false,
+HasChildren = false,
 Args = { Image = 1, Size = 2 },
 Generate = function()
-return widgets.new("ImageLabel", { Name = "Image", BackgroundTransparency = 1, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Fit })
+return Widgets.New("ImageLabel", { Name = "Image", BackgroundTransparency = 1, BorderSizePixel = 0, ScaleType = Enum.ScaleType.Fit })
 end,
-Update = function(widget)
-local arguments = widget.arguments
-local size = arguments.Size or rowheight(widget.Config)
-if type(size) == "number" then
-size = Vector2.new(size, size)
+Update = function(Widget)
+local Arguments = Widget.arguments
+local Size = Arguments.Size or RowHeight(Widget.Config)
+if type(Size) == "number" then
+Size = Vector2.new(Size, Size)
 end
-widget.Instance.Size = UDim2.fromOffset(size.X, size.Y)
-widget.Instance.Image = arguments.Image or ""
+Widget.Instance.Size = UDim2.fromOffset(Size.X, Size.Y)
+Widget.Instance.Image = Arguments.Image or ""
 end,
 })
 
---[=[
-@within Meteor
-@function PushNoSave
-
-Widgets declared until the matching [Meteor.PopNoSave] are not saved in profiles.
-]=]
-function meteor.PushNoSave()
-internal._noConfigDepth += 1
+function Meteor.PushNoSave()
+Internal.NoConfigDepth += 1
 end
 
---[=[
-@within Meteor
-@function PopNoSave
-]=]
-function meteor.PopNoSave()
-internal._noConfigDepth = math.max(0, internal._noConfigDepth - 1)
+function Meteor.PopNoSave()
+Internal.NoConfigDepth = math.max(0, Internal.NoConfigDepth - 1)
 end
 
---[=[
-@within Meteor
-@function NameToTitle
-@param name string -- "kill-aura"
-@return string -- "Kill Aura"
-]=]
-meteor.NameToTitle = widgets.nameToTitle
-meteor.KeyName = widgets.keyName
+Meteor.NameToTitle = Widgets.NameToTitle
+Meteor.KeyName = Widgets.KeyName
 
+Meteor.SliderNum = Meteor.Slider
+Meteor.Combo = Meteor.Dropdown
+Meteor.InputColor4 = Meteor.ColorPicker
+Meteor.SeparatorText = Meteor.Separator
 
-meteor.SliderNum = meteor.Slider
-meteor.Combo = meteor.Dropdown
-meteor.InputColor4 = meteor.ColorPicker
-meteor.SeparatorText = meteor.Separator
-
-
-
---[=[
-@within Meteor
-@function ShowDemoWindow
-
-Meteor Client 26.2, rebuilt with this library: the Modules, Config, GUI, HUD, Friends and Profiles tabs,
-all 169 modules with their real descriptions and 1,397 settings generated from Meteor's source, the Search and
-Favorites windows, the HUD (watermark, FPS, ping, speed, position, rotation, active modules) and saving.
-
-These modules actually do something in Roblox: Speed, Flight, High Jump, Fullbright, Zoom, Time Changer, ESP and
-Notifier. The rest only have their settings, since they are Minecraft specific.
-
-```lua
-Meteor.Init()
-Meteor:Connect(Meteor.ShowDemoWindow)
-```
-]=]
-meteor.ShowDemoWindow = (function(meteor)
-local lighting = game:GetService("Lighting")
-local players = game:GetService("Players")
-local lp = players.LocalPlayer
-local runservice = game:GetService("RunService")
-local userinputservice = game:GetService("UserInputService")
-local internal = meteor.Internal
-local categories = {
+Meteor.ShowDemoWindow = (function(Meteor)
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local Lp = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Internal = Meteor.Internal
+local Categories = {
 { Name = "Combat", Modules = {
 { "anchor-aura", "Automatically places and breaks Respawn Anchors to harm entities." },
 { "anti-anchor", "Automatically prevents Anchor Aura by placing a slab on your head." },
@@ -7038,7 +6071,7 @@ local categories = {
 { "swarm", "Allows you to control multiple instances of Meteor from one central host." },
 } },
 }
-local settings2 = {
+local Settings = {
 ["air-jump"] = {
 { "General", {
 { "bool", "maintain-level", "Maintains your current Y level when holding the jump key.", false },
@@ -9292,7 +8325,7 @@ local settings2 = {
 } },
 },
 }
-local options2 = {
+local Options = {
 BLOCKS = { "Stone", "Granite", "Diorite", "Andesite", "Deepslate", "Dirt", "Grass Block", "Cobblestone", "Oak Planks", "Sand", "Gravel", "Gold Ore", "Iron Ore", "Coal Ore", "Diamond Ore", "Emerald Ore", "Lapis Ore", "Redstone Ore", "Ancient Debris", "Obsidian", "Crying Obsidian", "Bedrock", "Netherrack", "Glowstone", "Ender Chest", "Chest", "Barrel", "Shulker Box", "Furnace", "Crafting Table", "Anvil", "Respawn Anchor", "Netherite Block", "Diamond Block", "Iron Block", "Cobweb", "Torch", "TNT", "Spawner" },
 STORAGE = { "Chest", "Trapped Chest", "Barrel", "Shulker Box", "Ender Chest", "Furnace", "Blast Furnace", "Smoker", "Dispenser", "Dropper", "Hopper", "Brewing Stand", "Crafter" },
 ITEMS = { "Wooden Sword", "Stone Sword", "Iron Sword", "Golden Sword", "Diamond Sword", "Netherite Sword", "Wooden Axe", "Stone Axe", "Iron Axe", "Diamond Axe", "Netherite Axe", "Mace", "Trident", "Bow", "Crossbow", "Shield", "Totem Of Undying", "Golden Apple", "Enchanted Golden Apple", "Ender Pearl", "Experience Bottle", "End Crystal", "Obsidian", "Elytra", "Firework Rocket", "Cooked Beef", "Bread", "Golden Carrot", "Chorus Fruit", "Rotten Flesh", "Spider Eye", "Poisonous Potato", "Pufferfish", "Suspicious Stew" },
@@ -9304,25 +8337,25 @@ PARTICLES = { "Explosion", "Explosion Emitter", "Firework", "Totem Of Undying", 
 ENCHANTMENTS = { "Protection", "Fire Protection", "Feather Falling", "Blast Protection", "Projectile Protection", "Thorns", "Sharpness", "Smite", "Knockback", "Fire Aspect", "Looting", "Efficiency", "Silk Touch", "Unbreaking", "Fortune", "Power", "Punch", "Flame", "Infinity", "Mending", "Binding Curse", "Vanishing Curse", "Frost Walker" },
 SCREENS = { "Inventory", "Generic Container", "Crafting", "Furnace", "Anvil", "Beacon", "Brewing Stand", "Enchantment", "Grindstone", "Hopper", "Loom", "Merchant", "Shulker Box", "Smithing", "Stonecutter" },
 }
-local extraoptions = {
+local ExtraOptions = {
 BLOCKS = { "Andesite", "Coal Ore", "Cobblestone", "Cobweb", "Crying Obsidian", "Deepslate Diamond Ore", "Diamond Ore", "Diorite", "Dirt", "Granite", "Grass Block", "Nether Quartz Ore", "Netherite Block", "Netherrack", "Obsidian", "Redstone Ore", "Respawn Anchor", "Stone", "Stone Button", "Stone Slab", "Torch" },
 EFFECTS = { "Strength" },
 ENCHANTMENTS = { "Binding Curse", "Blast Protection", "Fire Protection", "Frost Walker", "Projectile Protection", "Protection" },
 ENTITIES = { "Bee", "Cat", "Chicken", "Cow", "Donkey", "End Crystal", "Fox", "Hoglin", "Horse", "Item", "Llama", "Mooshroom", "Ocelot", "Panda", "Pig", "Player", "Rabbit", "Sheep", "Strider", "Turtle", "Warden", "Wither", "Wolf" },
 ITEMS = { "Basalt", "Blackstone", "Charcoal", "Chicken", "Chorus Fruit", "Coal", "Copper Ore", "Diamond", "Diamond Axe", "Diamond Sword", "Enchanted Golden Apple", "Ghast Tear", "Glowstone", "Glowstone Dust", "Gold Nugget", "Gold Ore", "Golden Apple", "Golden Sword", "Iron Ore", "Magma Block", "Netherrack", "Poisonous Potato", "Pufferfish", "Quartz", "Raw Copper", "Raw Gold", "Raw Iron", "Rotten Flesh", "Soul Sand", "Soul Soil", "Spider Eye", "Suspicious Stew", "Trident" },
 }
-for setname, extra in extraoptions do
-local list = options2[setname] or {}
-options2[setname] = list
-for _, value in extra do
-if table.find(list, value) == nil then
-table.insert(list, value)
+for SetName, Extra in ExtraOptions do
+local List = Options[SetName] or {}
+Options[SetName] = List
+for v, Value3 in Extra do
+if table.find(List, Value3) == nil then
+table.insert(List, Value3)
 end
 end
-table.sort(list)
+table.sort(List)
 end
-local icons = { Combat = "C", Player = "P", Movement = "M", Render = "R", World = "W", Misc = "X" }
-local functional = {
+local Icons = { Combat = "C", Player = "P", Movement = "M", Render = "R", World = "W", Misc = "X" }
+local Functional = {
 ["speed"] = true,
 ["flight"] = true,
 ["high-jump"] = true,
@@ -9332,14 +8365,14 @@ local functional = {
 ["esp"] = true,
 ["notifier"] = true,
 }
-local fonts = { "RobotoMono", "Code", "BuilderSans", "Gotham", "SourceSans", "Arial", "Ubuntu", "Montserrat", "Nunito", "Arimo" }
-local whitelistfeatures = {
+local Fonts = { "RobotoMono", "Code", "BuilderSans", "Gotham", "SourceSans", "Arial", "Ubuntu", "Montserrat", "Nunito", "Arimo" }
+local WhitelistFeatures = {
 { key = "esp", title = "ESP Whitelist", description = "Only draw ESP on whitelisted players." },
 { key = "tracers", title = "Tracers Whitelist", description = "Only draw tracers to whitelisted players." },
 { key = "nametags", title = "Nametags Whitelist", description = "Only draw nametags for whitelisted players." },
 { key = "notifier", title = "Notifier Whitelist", description = "Only notify about whitelisted players." },
 }
-local theme2 = {
+local Theme = {
 { "Colors", {
 { "Accent Color", "AccentColor", nil, "Main color of the GUI." },
 { "Checkbox Color", "CheckboxColor", nil, "Color of checkbox." },
@@ -9384,890 +8417,906 @@ local theme2 = {
 { "Slider Right Color", "SliderRightColor", nil, "Color of slider right part." },
 } },
 }
-local demo = nil
-local title = meteor.NameToTitle
-local function ison(name)
-local modulewidget = demo.modules[title(name)]
-return modulewidget ~= nil and modulewidget.lastCycleTick ~= -1 and modulewidget.state.isEnabled.value == true
+local Demo = nil
+local Title2 = Meteor.NameToTitle
+local function IsOn(Name)
+local ModuleWidget = Demo.modules[Title2(Name)]
+return ModuleWidget ~= nil and ModuleWidget.LastCycleTick ~= -1 and ModuleWidget.state.IsEnabled.value == true
 end
-local function value(name, group, settingtitle, default)
-local values = demo.values[title(name)]
-local state = values and values[group .. "/" .. settingtitle]
-if state == nil or state.value == nil then
-return default
+local function Value3(Name, Group, SettingTitle, Default)
+local Values = Demo.values[Title2(Name)]
+local State = Values and Values[Group .. "/" .. SettingTitle]
+if State == nil or State.value == nil then
+return Default
 end
-return state.value
+return State.value
 end
-local function getcharacter()
-local char = lp.Character
-local hum = char and char:FindFirstChildOfClass("Humanoid")
-local root = char and char:FindFirstChild("HumanoidRootPart")
-return char, hum, root
+local function GetCharacter()
+local Char = Lp.Character
+local Hum = Char and Char:FindFirstChildOfClass("Humanoid")
+local Root2 = Char and Char:FindFirstChild("HumanoidRootPart")
+return Char, Hum, Root2
 end
-local info2 = {
+local Info = {
 ["speed"] = function()
-return value("speed", "General", "Mode")
+return Value3("speed", "General", "Mode")
 end,
 ["flight"] = function()
-return value("flight", "General", "Mode")
+return Value3("flight", "General", "Mode")
 end,
 ["fullbright"] = function()
-return value("fullbright", "General", "Mode")
+return Value3("fullbright", "General", "Mode")
 end,
 ["zoom"] = function()
-local zoom = value("zoom", "General", "Zoom")
-return if zoom then string.format("%.1fx", zoom) else nil
+local Zoom = Value3("zoom", "General", "Zoom")
+return if Zoom then string.format("%.1fx", Zoom) else nil
 end,
 ["esp"] = function()
-return value("esp", "General", "Mode")
+return Value3("esp", "General", "Mode")
 end,
 ["timer"] = function()
-local multiplier = value("timer", "General", "Multiplier")
-return if multiplier then string.format("%.2f", multiplier) else nil
+local Multiplier = Value3("timer", "General", "Multiplier")
+return if Multiplier then string.format("%.2f", Multiplier) else nil
 end,
 }
-local memory = {}
-local function restorespeed()
-local saved = memory.speed
-memory.speed = nil
-if saved and saved.humanoid.Parent then
-saved.humanoid.WalkSpeed = saved.walkSpeed
+local Memory = {}
+local function RestoreSpeed()
+local Saved = Memory.speed
+Memory.speed = nil
+if Saved and Saved.humanoid.Parent then
+Saved.humanoid.WalkSpeed = Saved.WalkSpeed
 end
 end
-local function restorejump()
-local saved = memory.jump
-memory.jump = nil
-if saved and saved.humanoid.Parent then
-saved.humanoid.JumpPower = saved.jumpPower
-saved.humanoid.JumpHeight = saved.jumpHeight
+local function RestoreJump()
+local Saved = Memory.jump
+Memory.jump = nil
+if Saved and Saved.humanoid.Parent then
+Saved.humanoid.JumpPower = Saved.JumpPower
+Saved.humanoid.JumpHeight = Saved.JumpHeight
 end
 end
-local function clearesp()
-if memory.esp then
-for _, highlight in memory.esp do
-highlight:Destroy()
+local function ClearEsp()
+if Memory.esp then
+for v, Highlight in Memory.esp do
+Highlight:Destroy()
 end
 end
-memory.esp = nil
+Memory.esp = nil
 end
-local function step(deltatime)
-local _, hum, root = getcharacter()
-local camera = workspace.CurrentCamera
-if ison("speed") and hum then
-local saved = memory.speed
-if saved == nil or saved.humanoid ~= hum then
-restorespeed()
-saved = { humanoid = hum, walkSpeed = hum.WalkSpeed }
-memory.speed = saved
+local function Step(DeltaTime)
+local v, Hum, Root2 = GetCharacter()
+local Camera = workspace.CurrentCamera
+if IsOn("speed") and Hum then
+local Saved = Memory.speed
+if Saved == nil or Saved.humanoid ~= Hum then
+RestoreSpeed()
+Saved = { humanoid = Hum, WalkSpeed = Hum.WalkSpeed }
+Memory.speed = Saved
 end
-local factor
-if value("speed", "General", "Mode") == "Strafe" then
-factor = value("speed", "General", "Strafe Speed", 1.6) * 1.5
+local Factor
+if Value3("speed", "General", "Mode") == "Strafe" then
+Factor = Value3("speed", "General", "Strafe Speed", 1.6) * 1.5
 else
-factor = value("speed", "General", "Vanilla Speed", 5.6) / 4.317
+Factor = Value3("speed", "General", "Vanilla Speed", 5.6) / 4.317
 end
-hum.WalkSpeed = saved.walkSpeed * factor
-elseif memory.speed then
-restorespeed()
+Hum.WalkSpeed = Saved.WalkSpeed * Factor
+elseif Memory.speed then
+RestoreSpeed()
 end
-if ison("high-jump") and hum then
-local saved = memory.jump
-if saved == nil or saved.humanoid ~= hum then
-restorejump()
-saved = { humanoid = hum, jumpPower = hum.JumpPower, jumpHeight = hum.JumpHeight }
-memory.jump = saved
+if IsOn("high-jump") and Hum then
+local Saved = Memory.jump
+if Saved == nil or Saved.humanoid ~= Hum then
+RestoreJump()
+Saved = { humanoid = Hum, JumpPower = Hum.JumpPower, JumpHeight = Hum.JumpHeight }
+Memory.jump = Saved
 end
-local multiplier = value("high-jump", "General", "Jump Multiplier", 1)
-hum.JumpPower = saved.jumpPower * multiplier
-hum.JumpHeight = saved.jumpHeight * multiplier * multiplier
-elseif memory.jump then
-restorejump()
+local Multiplier = Value3("high-jump", "General", "Jump Multiplier", 1)
+Hum.JumpPower = Saved.JumpPower * Multiplier
+Hum.JumpHeight = Saved.JumpHeight * Multiplier * Multiplier
+elseif Memory.jump then
+RestoreJump()
 end
-if ison("flight") and hum and root then
-local speed = value("flight", "General", "Speed", 0.1) * 500
-local move = hum.MoveDirection * speed
-local verticalspeed = if value("flight", "General", "Vertical Speed Match", false) then speed else speed * 0.6
-local vertical = workspace.Gravity * deltatime * 0.5
-if userinputservice:GetFocusedTextBox() == nil then
-if userinputservice:IsKeyDown(Enum.KeyCode.Space) then
-vertical += verticalspeed
+if IsOn("flight") and Hum and Root2 then
+local Speed = Value3("flight", "General", "Speed", 0.1) * 500
+local Move = Hum.MoveDirection * Speed
+local VerticalSpeed = if Value3("flight", "General", "Vertical Speed Match", false) then Speed else Speed * 0.6
+local Vertical = workspace.Gravity * DeltaTime * 0.5
+if UserInputService:GetFocusedTextBox() == nil then
+if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+Vertical += VerticalSpeed
 end
-if not value("flight", "General", "No Sneak", false) and userinputservice:IsKeyDown(Enum.KeyCode.LeftControl) then
-vertical -= verticalspeed
+if not Value3("flight", "General", "No Sneak", false) and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+Vertical -= VerticalSpeed
 end
 end
-root.AssemblyLinearVelocity = Vector3.new(move.X, vertical, move.Z)
+Root2.AssemblyLinearVelocity = Vector3.new(Move.X, Vertical, Move.Z)
 end
-if ison("fullbright") then
-if memory.fullbright == nil then
-memory.fullbright = {
-Ambient = lighting.Ambient,
-OutdoorAmbient = lighting.OutdoorAmbient,
-Brightness = lighting.Brightness,
-GlobalShadows = lighting.GlobalShadows,
-FogEnd = lighting.FogEnd,
+if IsOn("fullbright") then
+if Memory.fullbright == nil then
+Memory.fullbright = {
+Ambient = Lighting.Ambient,
+OutdoorAmbient = Lighting.OutdoorAmbient,
+Brightness = Lighting.Brightness,
+GlobalShadows = Lighting.GlobalShadows,
+FogEnd = Lighting.FogEnd,
 }
 end
-local level = 1
-if value("fullbright", "General", "Mode") == "Luminance" then
-level = math.clamp(value("fullbright", "General", "Minimum Light Level", 8) / 15, 0, 1)
+local Level = 1
+if Value3("fullbright", "General", "Mode") == "Luminance" then
+Level = math.clamp(Value3("fullbright", "General", "Minimum Light Level", 8) / 15, 0, 1)
 end
-lighting.Ambient = Color3.new(level, level, level)
-lighting.OutdoorAmbient = Color3.new(level, level, level)
-lighting.Brightness = 1 + level
-lighting.GlobalShadows = false
-lighting.FogEnd = 100000
-elseif memory.fullbright then
-for property, saved in memory.fullbright do
-(lighting :: any)[property] = saved
+Lighting.Ambient = Color3.new(Level, Level, Level)
+Lighting.OutdoorAmbient = Color3.new(Level, Level, Level)
+Lighting.Brightness = 1 + Level
+Lighting.GlobalShadows = false
+Lighting.FogEnd = 100000
+elseif Memory.fullbright then
+for Property, Saved in Memory.fullbright do
+(Lighting :: any)[Property] = Saved
 end
-memory.fullbright = nil
+Memory.fullbright = nil
 end
-if ison("time-changer") then
-if memory.time == nil then
-memory.time = lighting.ClockTime
+if IsOn("time-changer") then
+if Memory.time == nil then
+Memory.time = Lighting.ClockTime
 end
-lighting.ClockTime = ((value("time-changer", "General", "Time", 0) / 1000) + 6) % 24
-elseif memory.time then
-lighting.ClockTime = memory.time
-memory.time = nil
+Lighting.ClockTime = ((Value3("time-changer", "General", "Time", 0) / 1000) + 6) % 24
+elseif Memory.time then
+Lighting.ClockTime = Memory.time
+Memory.time = nil
 end
-if camera then
-if ison("zoom") then
-if memory.zoom == nil then
-memory.zoom = camera.FieldOfView
+if Camera then
+if IsOn("zoom") then
+if Memory.zoom == nil then
+Memory.zoom = Camera.FieldOfView
 end
-local target = memory.zoom / math.max(value("zoom", "General", "Zoom", 6), 1)
-if value("zoom", "General", "Smooth", true) then
-camera.FieldOfView += (target - camera.FieldOfView) * math.min(1, deltatime * 10)
+local Target = Memory.zoom / math.max(Value3("zoom", "General", "Zoom", 6), 1)
+if Value3("zoom", "General", "Smooth", true) then
+Camera.FieldOfView += (Target - Camera.FieldOfView) * math.min(1, DeltaTime * 10)
 else
-camera.FieldOfView = target
+Camera.FieldOfView = Target
 end
-elseif memory.zoom then
-camera.FieldOfView = memory.zoom
-memory.zoom = nil
+elseif Memory.zoom then
+Camera.FieldOfView = Memory.zoom
+Memory.zoom = nil
 end
 end
-if ison("esp") then
-memory.esp = memory.esp or {}
-local seen = {}
-local fillopacity = value("esp", "General", "Fill Opacity", 0.3)
-local shapemode = value("esp", "General", "Shape Mode", "Both")
-local ignoreself = value("esp", "General", "Ignore Self", true)
-local playerscolor = value("esp", "Colors", "Players Color", Color3.new(1, 1, 1))
-local friendcolors = value("esp", "Colors", "Show Friend Colors", true)
-local friendcolor = internal._rootConfig.FriendColor
-local whitelistmode = value("esp", "General", "Whitelist Mode", "Off")
-local function whitelistallows(player)
-if whitelistmode == "Off" then
+if IsOn("esp") then
+Memory.esp = Memory.esp or {}
+local Seen = {}
+local FillOpacity = Value3("esp", "General", "Fill Opacity", 0.3)
+local ShapeMode = Value3("esp", "General", "Shape Mode", "Both")
+local IgnoreSelf = Value3("esp", "General", "Ignore Self", true)
+local PlayersColor = Value3("esp", "Colors", "Players Color", Color3.new(1, 1, 1))
+local FriendColors = Value3("esp", "Colors", "Show Friend Colors", true)
+local FriendColor = Internal.RootConfig.FriendColor
+local WhitelistMode = Value3("esp", "General", "Whitelist Mode", "Off")
+local function WhitelistAllows(Player)
+if WhitelistMode == "Off" then
 return true
 end
-local listed = meteor.IsWhitelisted(player)
-if whitelistmode == "Only" then
-return listed
+local Listed = Meteor.IsWhitelisted(Player)
+if WhitelistMode == "Only" then
+return Listed
 end
-return not listed
+return not Listed
 end
-for _, player in players:GetPlayers() do
-local char = player.Character
-if char and (player ~= lp or not ignoreself) and whitelistallows(player) then
-local highlight = memory.esp[player]
-if highlight == nil or highlight.Parent ~= char then
-if highlight then
-highlight:Destroy()
+for v, Player in Players:GetPlayers() do
+local Char = Player.Character
+if Char and (Player ~= Lp or not IgnoreSelf) and WhitelistAllows(Player) then
+local Highlight = Memory.esp[Player]
+if Highlight == nil or Highlight.Parent ~= Char then
+if Highlight then
+Highlight:Destroy()
 end
-highlight = Instance.new("Highlight")
-highlight.Name = "MeteorESP"
-highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-highlight.Adornee = char
-highlight.Parent = char
-memory.esp[player] = highlight
+Highlight = Instance.new("Highlight")
+Highlight.Name = "MeteorESP"
+Highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+Highlight.Adornee = Char
+Highlight.Parent = Char
+Memory.esp[Player] = Highlight
 end
-local color = if friendcolors and meteor.IsFriend(player) then friendcolor else playerscolor
-highlight.FillColor = color
-highlight.OutlineColor = color
-highlight.FillTransparency = if shapemode == "Lines" then 1 else 1 - fillopacity
-highlight.OutlineTransparency = if shapemode == "Sides" then 1 else 0
-seen[player] = true
-end
-end
-for player, highlight in memory.esp do
-if not seen[player] then
-highlight:Destroy()
-memory.esp[player] = nil
+local Color = if FriendColors and Meteor.IsFriend(Player) then FriendColor else PlayersColor
+Highlight.FillColor = Color
+Highlight.OutlineColor = Color
+Highlight.FillTransparency = if ShapeMode == "Lines" then 1 else 1 - FillOpacity
+Highlight.OutlineTransparency = if ShapeMode == "Sides" then 1 else 0
+Seen[Player] = true
 end
 end
-elseif memory.esp then
-clearesp()
-end
-if demo.pendingScale and internal._drag == nil then
-meteor.UpdateGlobalConfig({ Scale = demo.pendingScale })
-demo.pendingScale = nil
-end
-local stats = demo.stats
-stats.frames += 1
-stats.elapsed += deltatime
-if stats.elapsed >= 0.5 then
-stats.fps = math.round(stats.frames / stats.elapsed)
-stats.frames = 0
-stats.elapsed = 0
-stats.tps = math.round(workspace:GetRealPhysicsFPS() * 10) / 10
-stats.ping = math.round(lp:GetNetworkPing() * 1000)
-end
-stats.speed = if root then Vector3.new(root.AssemblyLinearVelocity.X, 0, root.AssemblyLinearVelocity.Z).Magnitude else 0
-if camera then
-local position = camera.CFrame.Position
-local look = camera.CFrame.LookVector
-stats.position = Vector3.new(math.floor(position.X), math.floor(position.Y), math.floor(position.Z))
-stats.yaw = math.deg(math.atan2(-look.X, look.Z))
-stats.pitch = -math.deg(math.asin(math.clamp(look.Y, -1, 1)))
+for Player, Highlight in Memory.esp do
+if not Seen[Player] then
+Highlight:Destroy()
+Memory.esp[Player] = nil
 end
 end
-local function notify(message)
-meteor.ChatInfo(message)
+elseif Memory.esp then
+ClearEsp()
 end
-local function onplayerjoinleave(player, joined)
-if not ison("notifier") or player == lp then
+if Demo.PendingScale and Internal.Drag == nil then
+Meteor.UpdateGlobalConfig({ Scale = Demo.PendingScale })
+Demo.PendingScale = nil
+end
+local Stats = Demo.stats
+Stats.frames += 1
+Stats.elapsed += DeltaTime
+if Stats.elapsed >= 0.5 then
+Stats.fps = math.round(Stats.frames / Stats.elapsed)
+Stats.frames = 0
+Stats.elapsed = 0
+Stats.tps = math.round(workspace:GetRealPhysicsFPS() * 10) / 10
+Stats.ping = math.round(Lp:GetNetworkPing() * 1000)
+end
+Stats.speed = if Root2 then Vector3.new(Root2.AssemblyLinearVelocity.X, 0, Root2.AssemblyLinearVelocity.Z).Magnitude else 0
+if Camera then
+local Position = Camera.CFrame.Position
+local Look = Camera.CFrame.LookVector
+Stats.position = Vector3.new(math.floor(Position.X), math.floor(Position.Y), math.floor(Position.Z))
+Stats.yaw = math.deg(math.atan2(-Look.X, Look.Z))
+Stats.pitch = -math.deg(math.asin(math.clamp(Look.Y, -1, 1)))
+end
+end
+local function Notify(Message)
+Meteor.ChatInfo(Message)
+end
+local function OnPlayerJoinLeave(Player, Joined)
+if not IsOn("notifier") or Player == Lp then
 return
 end
-local mode = value("notifier", "Joins/Leaves", "Player Joins Leaves", "None")
-if mode == "Both" or (joined and mode == "Joins") or (not joined and mode == "Leaves") then
-local verb = if joined then `<font color="#55FF55">joined</font>` else `<font color="#FF5555">left</font>`
-notify(`<font color="#FFFFFF">{player.Name}</font> {verb} the game.`)
+local Mode = Value3("notifier", "Joins/Leaves", "Player Joins Leaves", "None")
+if Mode == "Both" or (Joined and Mode == "Joins") or (not Joined and Mode == "Leaves") then
+local Verb = if Joined then `<font color="#55FF55">joined</font>` else `<font color="#FF5555">left</font>`
+Notify(`<font color="#FFFFFF">{Player.Name}</font> {Verb} the game.`)
 end
 end
-local function onvisualrange(player, spawned)
-if not ison("notifier") or player == lp or not value("notifier", "Visual Range", "Visual Range", false) then
+local function OnVisualRange(Player, Spawned)
+if not IsOn("notifier") or Player == Lp or not Value3("notifier", "Visual Range", "Visual Range", false) then
 return
 end
-local event = value("notifier", "Visual Range", "Event", "Both")
-if event ~= "Both" and (event == "Spawn") ~= spawned then
+local Event = Value3("notifier", "Visual Range", "Event", "Both")
+if Event ~= "Both" and (Event == "Spawn") ~= Spawned then
 return
 end
-local whitelistmode = value("notifier", "Visual Range", "Whitelist Mode", "Off")
-if whitelistmode == "Only" and not meteor.IsWhitelisted(player) then
+local WhitelistMode = Value3("notifier", "Visual Range", "Whitelist Mode", "Off")
+if WhitelistMode == "Only" and not Meteor.IsWhitelisted(Player) then
 return
-elseif whitelistmode == "Ignore" and meteor.IsWhitelisted(player) then
-return
-end
-notify(`<font color="#FFFFFF">{player.Name}</font> has {if spawned then "entered" else "left"} your visual range.`)
-end
-internal._profilesDirty = true
-local function refreshprofiles(force)
-if demo == nil then
+elseif WhitelistMode == "Ignore" and Meteor.IsWhitelisted(Player) then
 return
 end
-if not force and not internal._profilesDirty then
+Notify(`<font color="#FFFFFF">{Player.Name}</font> has {if Spawned then "entered" else "left"} your visual range.`)
+end
+Internal.ProfilesDirty = true
+local function RefreshProfiles(Force)
+if Demo == nil then
 return
 end
-internal._profilesDirty = false
-demo.profilesLoading = false
-demo.profiles = meteor.GetProfiles()
+if not Force and not Internal.ProfilesDirty then
+return
 end
-local function setupdemo()
-demo = {
+Internal.ProfilesDirty = false
+Demo.ProfilesLoading = false
+Demo.profiles = Meteor.GetProfiles()
+end
+local function SetupDemo()
+Demo = {
 values = {},
 modules = {},
 profiles = {},
-profilesLoading = false,
+ProfilesLoading = false,
 stats = { frames = 0, elapsed = 0, fps = 0, tps = 0, ping = 0, speed = 0, position = Vector3.zero, yaw = 0, pitch = 0 },
 }
-local moduletitles = {}
-for _, category in categories do
-for _, entry in category.Modules do
-table.insert(moduletitles, title(entry[1]))
+local ModuleTitles = {}
+for v, Category in Categories do
+for v, Entry in Category.Modules do
+table.insert(ModuleTitles, Title2(Entry[1]))
 end
 end
-table.sort(moduletitles)
-options2.MODULES = moduletitles
-local config = {
-customFont = meteor.State(true),
-font = meteor.State("RobotoMono"),
-rainbowSpeed = meteor.State(0.5),
-friendColor = meteor.State(internal._rootConfig.FriendColor),
-hiddenModules = meteor.State({}),
-moduleSearchCount = meteor.State(8),
-chatFeedback = meteor.State(true),
-showTooltips = meteor.State(true),
-openGui = meteor.State(Enum.KeyCode.Semicolon),
-mobileButton = meteor.State("Auto"),
+table.sort(ModuleTitles)
+Options.MODULES = ModuleTitles
+local Config = {
+CustomFont = Meteor.State(true),
+font = Meteor.State("RobotoMono"),
+RainbowSpeed = Meteor.State(0.5),
+FriendColor = Meteor.State(Internal.RootConfig.FriendColor),
+HiddenModules = Meteor.State({}),
+ModuleSearchCount = Meteor.State(8),
+ChatFeedback = Meteor.State(true),
+ShowTooltips = Meteor.State(true),
+OpenGui = Meteor.State(Enum.KeyCode.Semicolon),
+MobileButton = Meteor.State("Auto"),
 }
-demo.config = config
-local function applyfont()
-local font = Enum.Font.SourceSans
-if config.customFont.value then
-local ok, custom = pcall(function()
-return (Enum.Font :: any)[config.font.value]
+Demo.config = Config
+local function ApplyFont()
+local Font = Enum.Font.SourceSans
+if Config.CustomFont.value then
+local Ok, Custom = pcall(function()
+return (Enum.Font :: any)[Config.font.value]
 end)
-font = if ok and custom then custom else Enum.Font.RobotoMono
+Font = if Ok and Custom then Custom else Enum.Font.RobotoMono
 end
-meteor.UpdateGlobalConfig({ TextFont = font, TitleFont = font })
+Meteor.UpdateGlobalConfig({ TextFont = Font, TitleFont = Font })
 end
-config.customFont:onChange(applyfont)
-config.font:onChange(applyfont)
-config.rainbowSpeed:onChange(function(speed)
-meteor.UpdateGlobalConfig({ RainbowSpeed = speed })
+Config.CustomFont:OnChange(ApplyFont)
+Config.font:OnChange(ApplyFont)
+Config.RainbowSpeed:OnChange(function(Speed)
+Meteor.UpdateGlobalConfig({ RainbowSpeed = Speed })
 end)
-config.friendColor:onChange(function(color)
-meteor.UpdateGlobalConfig({ FriendColor = color })
+Config.FriendColor:OnChange(function(Color)
+Meteor.UpdateGlobalConfig({ FriendColor = Color })
 end)
-config.moduleSearchCount:onChange(function(count)
-meteor.UpdateGlobalConfig({ ModuleSearchCount = count })
+Config.ModuleSearchCount:OnChange(function(Count)
+Meteor.UpdateGlobalConfig({ ModuleSearchCount = Count })
 end)
-config.chatFeedback:onChange(function(enabled)
-meteor.UpdateGlobalConfig({ ChatFeedback = enabled })
+Config.ChatFeedback:OnChange(function(Enabled)
+Meteor.UpdateGlobalConfig({ ChatFeedback = Enabled })
 end)
-config.showTooltips:onChange(function(enabled)
-meteor.UpdateGlobalConfig({ ShowTooltips = enabled })
+Config.ShowTooltips:OnChange(function(Enabled)
+Meteor.UpdateGlobalConfig({ ShowTooltips = Enabled })
 end)
-config.openGui:onChange(function(key)
-meteor.UpdateGlobalConfig({ ToggleKey = key })
+Config.OpenGui:OnChange(function(Key)
+Meteor.UpdateGlobalConfig({ ToggleKey = Key })
 end)
-config.mobileButton:onChange(function(mode)
-meteor.UpdateGlobalConfig({ ShowMobileButton = if mode == "Always" then true elseif mode == "Never" then false else "Auto" })
+Config.MobileButton:OnChange(function(Mode)
+Meteor.UpdateGlobalConfig({ ShowMobileButton = if Mode == "Always" then true elseif Mode == "Never" then false else "Auto" })
 end)
-local gui = {
-themeName = meteor.State("Meteor"),
-scale = meteor.State(1),
-moduleAlignment = meteor.State("Center"),
-categoryIcons = meteor.State(false),
-modulesHelpText = meteor.State(true),
-hideHud = meteor.State(false),
+local Gui2 = {
+ThemeName = Meteor.State("Meteor"),
+scale = Meteor.State(1),
+ModuleAlignment = Meteor.State("Center"),
+CategoryIcons = Meteor.State(false),
+ModulesHelpText = Meteor.State(true),
+HideHud = Meteor.State(false),
 }
-demo.gui = gui
-gui.themeName:onChange(function(name)
-meteor.SetTheme(name)
+Demo.gui = Gui2
+Gui2.ThemeName:OnChange(function(Name)
+Meteor.SetTheme(Name)
 end)
-gui.scale:onChange(function(scale)
-demo.pendingScale = scale
+Gui2.scale:OnChange(function(Scale)
+Demo.PendingScale = Scale
 end)
-gui.moduleAlignment:onChange(function(alignment)
-meteor.UpdateGlobalConfig({ ModuleAlignment = alignment })
+Gui2.ModuleAlignment:OnChange(function(Alignment)
+Meteor.UpdateGlobalConfig({ ModuleAlignment = Alignment })
 end)
-gui.categoryIcons:onChange(function(enabled)
-meteor.UpdateGlobalConfig({ CategoryIcons = enabled })
+Gui2.CategoryIcons:OnChange(function(Enabled)
+Meteor.UpdateGlobalConfig({ CategoryIcons = Enabled })
 end)
-gui.modulesHelpText:onChange(function(enabled)
-meteor.UpdateGlobalConfig({ ModulesHelpText = enabled })
+Gui2.ModulesHelpText:OnChange(function(Enabled)
+Meteor.UpdateGlobalConfig({ ModulesHelpText = Enabled })
 end)
-gui.hideHud:onChange(function(enabled)
-meteor.UpdateGlobalConfig({ HideHud = enabled })
+Gui2.HideHud:OnChange(function(Enabled)
+Meteor.UpdateGlobalConfig({ HideHud = Enabled })
 end)
-demo.theme = {}
-for _, group in theme2 do
-for _, entry in group[2] do
-for index = 2, 3 do
-local key = entry[index]
-if key and demo.theme[key] == nil then
-local state = internal._newState(meteor.TemplateConfig.colorMeteor[key])
-state:onChange(function(newvalue)
-meteor.UpdateGlobalConfig({ [key] = newvalue })
+Demo.theme = {}
+for v, Group in Theme do
+for v, Entry in Group[2] do
+for Index = 2, 3 do
+local Key = Entry[Index]
+if Key and Demo.theme[Key] == nil then
+local State = Internal.NewState(Meteor.TemplateConfig.ColorMeteor[Key])
+State:OnChange(function(NewValue)
+Meteor.UpdateGlobalConfig({ [Key] = NewValue })
 end)
-demo.theme[key] = state
+Demo.theme[Key] = State
 end
 end
 end
 end
-internal._syncThemeStates = function()
-for key, state in demo.theme do
-local current = internal._rootConfig[key]
-if state.value ~= current then
-state:set(current)
+Internal.SyncThemeStates = function()
+for Key, State in Demo.theme do
+local Current = Internal.RootConfig[Key]
+if State.value ~= Current then
+State:set(Current)
 end
 end
 end
-internal._themeNameState = gui.themeName
-local hud = {
-textScale = meteor.State(1),
-watermark = meteor.State(true),
-fps = meteor.State(true),
-tps = meteor.State(true),
-ping = meteor.State(true),
-speed = meteor.State(true),
-activeModules = meteor.State(true),
-position = meteor.State(true),
-rotation = meteor.State(true),
-sort = meteor.State("Biggest"),
-moduleInfo = meteor.State(true),
-showKeybind = meteor.State(false),
-colorMode = meteor.State("Rainbow"),
-flatColor = meteor.State(Color3.fromRGB(225, 25, 25)),
-rainbowSpeed = meteor.State(0.05),
-rainbowSpread = meteor.State(0.01),
-background = meteor.State(false),
+Internal.ThemeNameState = Gui2.ThemeName
+local Hud2 = {
+TextScale = Meteor.State(1),
+watermark = Meteor.State(true),
+fps = Meteor.State(true),
+tps = Meteor.State(true),
+ping = Meteor.State(true),
+speed = Meteor.State(true),
+ActiveModules = Meteor.State(true),
+position = Meteor.State(true),
+rotation = Meteor.State(true),
+sort = Meteor.State("Biggest"),
+ModuleInfo = Meteor.State(true),
+ShowKeybind = Meteor.State(false),
+ColorMode = Meteor.State("Rainbow"),
+FlatColor = Meteor.State(Color3.fromRGB(225, 25, 25)),
+RainbowSpeed = Meteor.State(0.05),
+RainbowSpread = Meteor.State(0.01),
+background = Meteor.State(false),
 }
-demo.hud = hud
-hud.textScale:onChange(function(scale)
-meteor.UpdateGlobalConfig({ HudScale = scale })
+Demo.hud = Hud2
+Hud2.TextScale:OnChange(function(Scale)
+Meteor.UpdateGlobalConfig({ HudScale = Scale })
 end)
-demo.whitelist = {}
-for _, feature in whitelistfeatures do
-local state = meteor.State(meteor.IsWhitelistEnabled(feature.key))
-meteor.RegisterConfig("@Whitelist.Feature." .. feature.key, state)
-state:onChange(function(enabled)
-meteor.SetWhitelistEnabled(feature.key, enabled)
+Demo.whitelist = {}
+for v, Feature in WhitelistFeatures do
+local State = Meteor.State(Meteor.IsWhitelistEnabled(Feature.key))
+Meteor.RegisterConfig("@Whitelist.Feature." .. Feature.key, State)
+State:OnChange(function(Enabled)
+Meteor.SetWhitelistEnabled(Feature.key, Enabled)
 end)
-demo.whitelist[feature.key] = state
+Demo.whitelist[Feature.key] = State
 end
-demo.forms = {
-friendName = meteor.State(""),
-profileName = meteor.State(""),
+Demo.forms = {
+FriendName = Meteor.State(""),
+ProfileName = Meteor.State(""),
 }
-table.insert(internal._connections, runservice.RenderStepped:Connect(function(deltatime)
-local ok, result = pcall(step, deltatime)
-if not ok and result ~= demo.lastError then
-demo.lastError = result
-warn("[Meteor demo] " .. tostring(result))
+table.insert(Internal.Connections, RunService.RenderStepped:Connect(function(DeltaTime)
+local Ok, Result = pcall(Step, DeltaTime)
+if not Ok and Result ~= Demo.LastError then
+Demo.LastError = Result
+warn("[Meteor demo] " .. tostring(Result))
 end
 end))
-local function watchcharacter(player)
-if player == lp then
+local function WatchCharacter(Player)
+if Player == Lp then
 return
 end
-table.insert(internal._connections, player.CharacterAdded:Connect(function()
-onvisualrange(player, true)
+table.insert(Internal.Connections, Player.CharacterAdded:Connect(function()
+OnVisualRange(Player, true)
 end))
-table.insert(internal._connections, player.CharacterRemoving:Connect(function()
-onvisualrange(player, false)
+table.insert(Internal.Connections, Player.CharacterRemoving:Connect(function()
+OnVisualRange(Player, false)
 end))
 end
-for _, player in players:GetPlayers() do
-watchcharacter(player)
+for v, Player in Players:GetPlayers() do
+WatchCharacter(Player)
 end
-table.insert(internal._connections, players.PlayerAdded:Connect(function(player)
-onplayerjoinleave(player, true)
-watchcharacter(player)
+table.insert(Internal.Connections, Players.PlayerAdded:Connect(function(Player)
+OnPlayerJoinLeave(Player, true)
+WatchCharacter(Player)
 end))
-table.insert(internal._connections, players.PlayerRemoving:Connect(function(player)
-onplayerjoinleave(player, false)
+table.insert(Internal.Connections, Players.PlayerRemoving:Connect(function(Player)
+OnPlayerJoinLeave(Player, false)
 end))
-refreshprofiles()
-demo.profiles = meteor.GetProfiles()
+RefreshProfiles()
+Demo.profiles = Meteor.GetProfiles()
 end
-local function rendersetting(spec)
-local kind, name, description = spec[1], spec[2], spec[3]
-local settingtitle = title(name)
-meteor.PushId(name)
-local state
-if kind == "bool" then
-state = meteor.State(spec[4])
-meteor.Checkbox({ settingtitle, description }, { isChecked = state })
-elseif kind == "int" or kind == "double" then
-state = meteor.State(spec[4])
-local increment = if kind == "int" then 1 else 0
-meteor.Slider({ settingtitle, increment, spec[5], spec[6], spec[9], description, spec[7], spec[8] }, { number = state })
-elseif kind == "enum" then
-state = meteor.State(spec[5])
-meteor.Dropdown({ settingtitle, spec[4], description }, { value = state })
-elseif kind == "color" then
-state = meteor.State(Color3.fromRGB(spec[4], spec[5], spec[6]))
-local transparency = meteor.State(1 - spec[7] / 255)
-meteor.ColorPicker({ settingtitle, true, description }, { color = state, transparency = transparency })
-elseif kind == "text" then
-state = meteor.State(spec[4])
-meteor.InputText({ settingtitle, nil, description }, { text = state })
-elseif kind == "key" then
-state = meteor.State(Enum.KeyCode.Unknown)
-meteor.Keybind({ settingtitle, description }, { key = state })
-elseif kind == "list" then
-state = meteor.State(table.clone(spec[5]))
-meteor.List({ settingtitle, options2[spec[4]] or spec[5], description }, { selected = state })
+local function RenderSetting(Spec)
+local Kind, Name, Description2 = Spec[1], Spec[2], Spec[3]
+local SettingTitle = Title2(Name)
+Meteor.PushId(Name)
+local State
+if Kind == "bool" then
+State = Meteor.State(Spec[4])
+Meteor.Checkbox({ SettingTitle, Description2 }, { IsChecked = State })
+elseif Kind == "int" or Kind == "double" then
+State = Meteor.State(Spec[4])
+local Increment = if Kind == "int" then 1 else 0
+Meteor.Slider({ SettingTitle, Increment, Spec[5], Spec[6], Spec[9], Description2, Spec[7], Spec[8] }, { number = State })
+elseif Kind == "enum" then
+State = Meteor.State(Spec[5])
+Meteor.Dropdown({ SettingTitle, Spec[4], Description2 }, { value = State })
+elseif Kind == "color" then
+State = Meteor.State(Color3.fromRGB(Spec[4], Spec[5], Spec[6]))
+local Transparency = Meteor.State(1 - Spec[7] / 255)
+Meteor.ColorPicker({ SettingTitle, true, Description2 }, { color = State, transparency = Transparency })
+elseif Kind == "text" then
+State = Meteor.State(Spec[4])
+Meteor.InputText({ SettingTitle, nil, Description2 }, { text = State })
+elseif Kind == "key" then
+State = Meteor.State(Enum.KeyCode.Unknown)
+Meteor.Keybind({ SettingTitle, Description2 }, { key = State })
+elseif Kind == "list" then
+State = Meteor.State(table.clone(Spec[5]))
+Meteor.List({ SettingTitle, Options[Spec[4]] or Spec[5], Description2 }, { selected = State })
 end
-meteor.PopId()
-return settingtitle, state
+Meteor.PopId()
+return SettingTitle, State
 end
-local function rendermodule(entry, hidden)
-local name, description = entry[1], entry[2]
-local moduletitle = title(name)
-if hidden[moduletitle] then
+local function RenderModule(Entry, Hidden)
+local Name, Description2 = Entry[1], Entry[2]
+local ModuleTitle = Title2(Name)
+if Hidden[ModuleTitle] then
 return
 end
-meteor.PushId(name)
-local info = info2[name]
-local modulewidget = meteor.Module({ name, description, if info then info() else nil })
-demo.modules[moduletitle] = modulewidget
-local spec = settings2[name]
-if spec then
-if modulewidget._demoSearchTitles == nil then
-modulewidget._demoSearchTitles = true
-for _, group in spec do
-for _, setting in group[2] do
-modulewidget._settingTitles[title(setting[2])] = true
+Meteor.PushId(Name)
+local Info2 = Info[Name]
+local ModuleWidget = Meteor.Module({ Name, Description2, if Info2 then Info2() else nil })
+Demo.modules[ModuleTitle] = ModuleWidget
+local Spec = Settings[Name]
+if Spec then
+if ModuleWidget._demoSearchTitles == nil then
+ModuleWidget._demoSearchTitles = true
+for v, Group in Spec do
+for v, Setting in Group[2] do
+ModuleWidget._settingTitles[Title2(Setting[2])] = true
 end
 end
 end
-if functional[name] or modulewidget.isScreenOpen() then
-local values = demo.values[moduletitle]
-if values == nil then
-values = {}
-demo.values[moduletitle] = values
+if Functional[Name] or ModuleWidget.IsScreenOpen() or (Meteor.Options and Meteor.Options.InlineModuleSettings ~= false) then
+local Values = Demo.values[ModuleTitle]
+if Values == nil then
+Values = {}
+Demo.values[ModuleTitle] = Values
 end
-for _, group in spec do
-meteor.PushId(group[1])
-meteor.Group({ group[1] })
-for _, setting in group[2] do
-local settingtitle, state = rendersetting(setting)
-values[group[1] .. "/" .. settingtitle] = state
+for v, Group in Spec do
+Meteor.PushId(Group[1])
+Meteor.Group({ Group[1] })
+for v, Setting in Group[2] do
+local SettingTitle, State = RenderSetting(Setting)
+Values[Group[1] .. "/" .. SettingTitle] = State
 end
-meteor.End()
-meteor.PopId()
-end
-end
-end
-meteor.End()
-meteor.PopId()
-end
-local function modulestab()
-local hidden = {}
-for _, moduletitle in demo.config.hiddenModules.value do
-hidden[moduletitle] = true
-end
-for _, category in categories do
-meteor.PushId(category.Name)
-meteor.Window({ category.Name, nil, nil, icons[category.Name] })
-for _, entry in category.Modules do
-rendermodule(entry, hidden)
-end
-meteor.End()
-meteor.PopId()
-end
-meteor.SearchWindow({ nil, "S" })
-meteor.FavoritesWindow({ nil, "F" })
-if internal._rootConfig.ModulesHelpText then
-meteor.Text({ "Left click - Toggle module" })
-meteor.Text({ "Right click - Open module settings" })
-if userinputservice.TouchEnabled then
-meteor.Text({ "Hold - Open module settings" })
+Meteor.End()
+Meteor.PopId()
 end
 end
 end
-local function configtab()
-local config = demo.config
-meteor.Window({ "Config", 470, nil, nil, true })
-meteor.Group({ "Visual" })
-meteor.Checkbox({ "Custom Font", "Use a custom font." }, { isChecked = config.customFont })
-if config.customFont.value then
-meteor.Dropdown({ "Font", fonts, "Custom font to use." }, { value = config.font })
+Meteor.End()
+Meteor.PopId()
 end
-meteor.Slider({ "Rainbow Speed", 0, 0, nil, 3, "The global rainbow speed.", 0, 5 }, { number = config.rainbowSpeed })
-meteor.ColorPicker({ "Friend Color", false, "The color used to show friends." }, { color = config.friendColor })
-meteor.End()
-meteor.Group({ "Modules" })
-meteor.List({ "Hidden Modules", options2.MODULES, "Prevent these modules from being rendered as options in the clickgui." }, { selected = config.hiddenModules })
-meteor.Slider({ "Module Search Count", 1, 1, 20, 0, "Amount of modules and settings to be shown in the module search bar.", 1, 12 }, { number = config.moduleSearchCount })
-meteor.End()
-meteor.Group({ "Chat" })
-meteor.Checkbox({ "Chat Feedback", "Sends chat feedback when meteor performs certain actions." }, { isChecked = config.chatFeedback })
-meteor.End()
-meteor.Group({ "Misc" })
-meteor.Keybind({ "Open GUI", "The key that opens and closes the click GUI." }, { key = config.openGui })
-meteor.Dropdown({ "Mobile Button", { "Auto", "Always", "Never" }, "Shows a button that opens the GUI, for touch screens." }, { value = config.mobileButton })
-meteor.Checkbox({ "Tooltips", "Shows setting descriptions when hovering them." }, { isChecked = config.showTooltips })
-meteor.Checkbox({ "Autosave", "Saves your config automatically." }, { isChecked = internal._autosave })
-meteor.Slider({ "Autosave Interval", 1, 5, 600, 0, "Seconds between autosaves.", 5, 120 }, { number = internal._autosaveInterval })
-meteor.End()
-meteor.End()
+local function ModulesTab()
+local Hidden = {}
+for v, ModuleTitle in Demo.config.HiddenModules.value do
+Hidden[ModuleTitle] = true
 end
-local function guitab()
-local gui = demo.gui
-meteor.Window({ "GUI", 520, nil, nil, true })
-meteor.PushNoSave()
-meteor.SameLine({ 4 })
-meteor.Text({ "Theme:" })
-meteor.Dropdown({ nil, meteor.ThemeOrder }, { value = gui.themeName })
-meteor.End()
-meteor.SameLine({ 4 })
-if meteor.Button({ "Reset Layout" }).clicked() then
-meteor.ResetLayout()
+for v, Category in Categories do
+Meteor.PushId(Category.Name)
+Meteor.Window({ Category.Name, nil, nil, Icons[Category.Name] })
+for v, Entry in Category.Modules do
+RenderModule(Entry, Hidden)
 end
-if meteor.Button({ "Reset Colors" }).clicked() then
-for _, state in demo.theme do
-state:reset()
+Meteor.End()
+Meteor.PopId()
 end
-gui.themeName:set("Meteor")
+Meteor.SearchWindow({ nil, "S" })
+Meteor.FavoritesWindow({ nil, "F" })
+if Internal.RootConfig.ModulesHelpText then
+Meteor.Text({ "Left click - Toggle module" })
+Meteor.Text({ "Right click - Open module settings" })
+if UserInputService.TouchEnabled then
+Meteor.Text({ "Hold - Open module settings" })
 end
-if meteor.Button({ "Copy", nil, nil, "Copy config" }).clicked() then
-internal._openTextScreen("Copy GUI", meteor.ExportConfig("GUI"), nil)
 end
-if meteor.Button({ "Paste", nil, nil, "Paste config" }).clicked() then
-internal._openTextScreen("Paste GUI", "", function(text)
-return meteor.ImportConfig(text, "GUI")
+end
+local function ConfigTab()
+local Config = Demo.config
+Meteor.Window({ "Config", 470, nil, nil, true })
+Meteor.Group({ "Visual" })
+Meteor.Checkbox({ "Custom Font", "Use a custom font." }, { IsChecked = Config.CustomFont })
+if Config.CustomFont.value then
+Meteor.Dropdown({ "Font", Fonts, "Custom font to use." }, { value = Config.font })
+end
+Meteor.Slider({ "Rainbow Speed", 0, 0, nil, 3, "The global rainbow speed.", 0, 5 }, { number = Config.RainbowSpeed })
+Meteor.ColorPicker({ "Friend Color", false, "The color used to show friends." }, { color = Config.FriendColor })
+Meteor.End()
+Meteor.Group({ "Modules" })
+Meteor.List({ "Hidden Modules", Options.MODULES, "Prevent these modules from being rendered as options in the clickgui." }, { selected = Config.HiddenModules })
+Meteor.Slider({ "Module Search Count", 1, 1, 20, 0, "Amount of modules and settings to be shown in the module search bar.", 1, 12 }, { number = Config.ModuleSearchCount })
+Meteor.End()
+Meteor.Group({ "Chat" })
+Meteor.Checkbox({ "Chat Feedback", "Sends chat feedback when meteor performs certain actions." }, { IsChecked = Config.ChatFeedback })
+Meteor.End()
+Meteor.Group({ "Misc" })
+Meteor.Keybind({ "Open GUI", "The key that opens and closes the click GUI." }, { key = Config.OpenGui })
+Meteor.Dropdown({ "Mobile Button", { "Auto", "Always", "Never" }, "Shows a button that opens the GUI, for touch screens." }, { value = Config.MobileButton })
+Meteor.Checkbox({ "Tooltips", "Shows setting descriptions when hovering them." }, { IsChecked = Config.ShowTooltips })
+Meteor.Checkbox({ "Autosave", "Saves your config automatically." }, { IsChecked = Internal.Autosave })
+Meteor.Slider({ "Autosave Interval", 1, 5, 600, 0, "Seconds between autosaves.", 5, 120 }, { number = Internal.AutosaveInterval })
+Meteor.End()
+Meteor.End()
+end
+local function GuiTab()
+local Gui2 = Demo.gui
+Meteor.Window({ "GUI", 520, nil, nil, true })
+Meteor.PushNoSave()
+Meteor.SameLine({ 4 })
+Meteor.Text({ "Theme:" })
+Meteor.Dropdown({ nil, Meteor.ThemeOrder }, { value = Gui2.ThemeName })
+Meteor.End()
+Meteor.SameLine({ 4 })
+if Meteor.Button({ "Reset Layout" }).clicked() then
+Meteor.ResetLayout()
+end
+if Meteor.Button({ "Reset Colors" }).clicked() then
+for v, State in Demo.theme do
+State:reset()
+end
+Gui2.ThemeName:set("Meteor")
+end
+if Meteor.Button({ "Copy", nil, nil, "Copy config" }).clicked() then
+Internal.OpenTextScreen("Copy GUI", Meteor.ExportConfig("GUI"), nil)
+end
+if Meteor.Button({ "Paste", nil, nil, "Paste config" }).clicked() then
+Internal.OpenTextScreen("Paste GUI", "", function(Text2)
+return Meteor.ImportConfig(Text2, "GUI")
 end)
 end
-meteor.End()
-meteor.PopNoSave()
-meteor.Group({ "General" })
-meteor.Slider({ "Scale", 0, 0.1, nil, 3, "Scale of the GUI.", 0.1, 4 }, { number = gui.scale })
-meteor.Dropdown({ "Module Alignment", { "Left", "Center", "Right" }, "How module titles are aligned." }, { value = gui.moduleAlignment })
-meteor.Checkbox({ "Category Icons", "Adds item icons to module categories." }, { isChecked = gui.categoryIcons })
-meteor.Checkbox({ "Modules Help Text", "Toggle help text in the modules screen." }, { isChecked = gui.modulesHelpText })
-meteor.Checkbox({ "Hide HUD", "Hide HUD when in GUI." }, { isChecked = gui.hideHud })
-meteor.End()
-for _, group in theme2 do
-meteor.PushId(group[1])
-meteor.Group({ group[1] })
-for _, entry in group[2] do
-meteor.PushId(entry[2])
-local transparency = if entry[3] then demo.theme[entry[3]] else nil
-meteor.ColorPicker({ entry[1], entry[3] ~= nil, entry[4] }, { color = demo.theme[entry[2]], transparency = transparency })
-meteor.PopId()
+Meteor.End()
+Meteor.PopNoSave()
+Meteor.Group({ "General" })
+Meteor.Slider({ "Scale", 0, 0.1, nil, 3, "Scale of the GUI.", 0.1, 4 }, { number = Gui2.scale })
+Meteor.Dropdown({ "Module Alignment", { "Left", "Center", "Right" }, "How module titles are aligned." }, { value = Gui2.ModuleAlignment })
+Meteor.Checkbox({ "Category Icons", "Adds item icons to module categories." }, { IsChecked = Gui2.CategoryIcons })
+Meteor.Checkbox({ "Modules Help Text", "Toggle help text in the modules screen." }, { IsChecked = Gui2.ModulesHelpText })
+Meteor.Checkbox({ "Hide HUD", "Hide HUD when in GUI." }, { IsChecked = Gui2.HideHud })
+Meteor.End()
+for v, Group in Theme do
+Meteor.PushId(Group[1])
+Meteor.Group({ Group[1] })
+for v, Entry in Group[2] do
+Meteor.PushId(Entry[2])
+local Transparency = if Entry[3] then Demo.theme[Entry[3]] else nil
+Meteor.ColorPicker({ Entry[1], Entry[3] ~= nil, Entry[4] }, { color = Demo.theme[Entry[2]], transparency = Transparency })
+Meteor.PopId()
 end
-meteor.End()
-meteor.PopId()
+Meteor.End()
+Meteor.PopId()
 end
-meteor.End()
+Meteor.End()
 end
-local function hudtab()
-local hud = demo.hud
-meteor.Window({ "HUD", 470, nil, nil, true })
-meteor.Group({ "General" })
-meteor.Slider({ "Text Scale", 0, 0.5, 3, 2, "Scale of the HUD.", 0.5, 3 }, { number = hud.textScale })
-meteor.End()
-meteor.Group({ "Elements" })
-meteor.Checkbox({ "Watermark", "Displays the Meteor watermark." }, { isChecked = hud.watermark })
-meteor.Checkbox({ "FPS", "Displays your frames per second." }, { isChecked = hud.fps })
-meteor.Checkbox({ "TPS", "Displays the physics ticks per second." }, { isChecked = hud.tps })
-meteor.Checkbox({ "Ping", "Displays your ping." }, { isChecked = hud.ping })
-meteor.Checkbox({ "Speed", "Displays your horizontal speed." }, { isChecked = hud.speed })
-meteor.Checkbox({ "Position", "Displays your camera position." }, { isChecked = hud.position })
-meteor.Checkbox({ "Rotation", "Displays your camera direction." }, { isChecked = hud.rotation })
-meteor.Checkbox({ "Active Modules", "Displays your active modules." }, { isChecked = hud.activeModules })
-meteor.End()
-if hud.activeModules.value then
-meteor.Group({ "Active Modules" })
-meteor.Dropdown({ "Sort", { "Alphabetical", "Biggest", "Smallest" }, "How to sort active modules." }, { value = hud.sort })
-meteor.Checkbox({ "Module Info", "Shows info from the module next to the name in the active modules list." }, { isChecked = hud.moduleInfo })
-meteor.Checkbox({ "Show Keybind", "Shows the module's keybind next to its name." }, { isChecked = hud.showKeybind })
-meteor.Checkbox({ "Background", "Displays background." }, { isChecked = hud.background })
-meteor.Dropdown({ "Color Mode", { "Flat", "Random", "Rainbow" }, "What color to use for active modules." }, { value = hud.colorMode })
-if hud.colorMode.value == "Flat" then
-meteor.ColorPicker({ "Flat Color", false, "Color for flat color mode." }, { color = hud.flatColor })
-elseif hud.colorMode.value == "Rainbow" then
-meteor.Slider({ "Rainbow Speed", 0, 0, nil, 3, "Rainbow speed of rainbow color mode.", 0, 0.1 }, { number = hud.rainbowSpeed })
-meteor.Slider({ "Rainbow Spread", 0, 0.001, 0.05, 3, "Rainbow spread of rainbow color mode.", 0.001, 0.05 }, { number = hud.rainbowSpread })
+local function HudTab()
+local Hud2 = Demo.hud
+Meteor.Window({ "HUD", 470, nil, nil, true })
+Meteor.Group({ "General" })
+Meteor.Slider({ "Text Scale", 0, 0.5, 3, 2, "Scale of the HUD.", 0.5, 3 }, { number = Hud2.TextScale })
+Meteor.End()
+Meteor.Group({ "Elements" })
+Meteor.Checkbox({ "Watermark", "Displays the Meteor watermark." }, { IsChecked = Hud2.watermark })
+Meteor.Checkbox({ "FPS", "Displays your frames per second." }, { IsChecked = Hud2.fps })
+Meteor.Checkbox({ "TPS", "Displays the physics ticks per second." }, { IsChecked = Hud2.tps })
+Meteor.Checkbox({ "Ping", "Displays your ping." }, { IsChecked = Hud2.ping })
+Meteor.Checkbox({ "Speed", "Displays your horizontal speed." }, { IsChecked = Hud2.speed })
+Meteor.Checkbox({ "Position", "Displays your camera position." }, { IsChecked = Hud2.position })
+Meteor.Checkbox({ "Rotation", "Displays your camera direction." }, { IsChecked = Hud2.rotation })
+Meteor.Checkbox({ "Active Modules", "Displays your active modules." }, { IsChecked = Hud2.ActiveModules })
+Meteor.End()
+if Hud2.ActiveModules.value then
+Meteor.Group({ "Active Modules" })
+Meteor.Dropdown({ "Sort", { "Alphabetical", "Biggest", "Smallest" }, "How to sort active modules." }, { value = Hud2.sort })
+Meteor.Checkbox({ "Module Info", "Shows info from the module next to the name in the active modules list." }, { IsChecked = Hud2.ModuleInfo })
+Meteor.Checkbox({ "Show Keybind", "Shows the module's keybind next to its name." }, { IsChecked = Hud2.ShowKeybind })
+Meteor.Checkbox({ "Background", "Displays background." }, { IsChecked = Hud2.background })
+Meteor.Dropdown({ "Color Mode", { "Flat", "Random", "Rainbow" }, "What color to use for active modules." }, { value = Hud2.ColorMode })
+if Hud2.ColorMode.value == "Flat" then
+Meteor.ColorPicker({ "Flat Color", false, "Color for flat color mode." }, { color = Hud2.FlatColor })
+elseif Hud2.ColorMode.value == "Rainbow" then
+Meteor.Slider({ "Rainbow Speed", 0, 0, nil, 3, "Rainbow speed of rainbow color mode.", 0, 0.1 }, { number = Hud2.RainbowSpeed })
+Meteor.Slider({ "Rainbow Spread", 0, 0.001, 0.05, 3, "Rainbow spread of rainbow color mode.", 0.001, 0.05 }, { number = Hud2.RainbowSpread })
 end
-meteor.End()
+Meteor.End()
 end
-meteor.Separator()
-if meteor.Button({ "Edit" }).clicked() then
-meteor.SetHudEditing(true)
+Meteor.Separator()
+if Meteor.Button({ "Edit" }).clicked() then
+Meteor.SetHudEditing(true)
 end
-meteor.SameLine({ 4 })
-if meteor.Button({ "Clear", "Confirm" }).clicked() then
-for key, state in hud do
-if typeof(state.value) == "boolean" and key ~= "moduleInfo" and key ~= "showKeybind" and key ~= "background" then
-state:set(false)
-end
-end
-end
-if meteor.Button({ "Reset to default elements", "Confirm" }).clicked() then
-for _, state in hud do
-state:reset()
-end
-meteor.ResetConfig("@Hud")
-end
-meteor.End()
-meteor.Separator()
-meteor.Checkbox({ "Active" }, { isChecked = internal._hudActiveState })
-meteor.End()
-end
-local function friendstab()
-local forms = demo.forms
-meteor.Window({ "Friends", 420, nil, nil, true })
-meteor.Group({ "Whitelist" })
-for _, friend in meteor.GetWhitelist() do
-meteor.PushId(friend.name)
-meteor.SameLine({ 6, "SpaceBetween" })
-meteor.SameLine({ 6 })
-meteor.Image({ if friend.id then `rbxthumb://type=AvatarHeadShot&id={friend.id}&w=48&h=48` else "", 32 })
-meteor.Text({ friend.name })
-meteor.End()
-if meteor.Minus({ "Remove" }).clicked() then
-meteor.RemoveWhitelist(friend.name)
-end
-meteor.End()
-meteor.PopId()
-end
-if #meteor.GetWhitelist() == 0 then
-meteor.Text({ "No entries yet.", "Secondary" })
-end
-meteor.End()
-meteor.PushNoSave()
-meteor.SameLine({ 4 })
-meteor.InputText({ nil, "Username or user id" }, { text = forms.friendName })
-if meteor.Plus({ "Add" }).clicked() then
-if meteor.AddWhitelist(forms.friendName.value) then
-forms.friendName:set("")
+Meteor.SameLine({ 4 })
+if Meteor.Button({ "Clear", "Confirm" }).clicked() then
+for Key, State in Hud2 do
+if typeof(State.value) == "boolean" and Key ~= "ModuleInfo" and Key ~= "ShowKeybind" and Key ~= "background" then
+State:set(false)
 end
 end
-meteor.End()
-meteor.PopNoSave()
-meteor.Group({ "Features" })
-for _, feature in whitelistfeatures do
-meteor.Checkbox({ feature.title, feature.description }, { isChecked = demo.whitelist[feature.key] })
 end
-meteor.End()
-meteor.End()
+if Meteor.Button({ "Reset to default elements", "Confirm" }).clicked() then
+for v, State in Hud2 do
+State:reset()
 end
-local function profilestab()
-local forms = demo.forms
-refreshprofiles()
-meteor.Window({ "Profiles", 470, nil, nil, true })
-for _, name in demo.profiles do
-meteor.PushId(name)
-meteor.SameLine({ 4, "SpaceBetween" })
-meteor.Text({ name })
-meteor.SameLine({ 4 })
-if meteor.Button({ "Save", "Confirm" }).clicked() then
+Meteor.ResetConfig("@Hud")
+end
+Meteor.End()
+Meteor.Separator()
+Meteor.Checkbox({ "Active" }, { IsChecked = Internal.HudActiveState })
+Meteor.End()
+end
+local function FriendsTab()
+local Forms = Demo.forms
+Meteor.Window({ "Friends", 420, nil, nil, true })
+Meteor.Group({ "Whitelist" })
+for v, Friend in Meteor.GetWhitelist() do
+Meteor.PushId(Friend.name)
+Meteor.SameLine({ 6, "SpaceBetween" })
+Meteor.SameLine({ 6 })
+Meteor.Image({ if Friend.id then `rbxthumb://type=AvatarHeadShot&id={Friend.id}&w=48&h=48` else "", 32 })
+Meteor.Text({ Friend.name })
+Meteor.End()
+if Meteor.Minus({ "Remove" }).clicked() then
+Meteor.RemoveWhitelist(Friend.name)
+end
+Meteor.End()
+Meteor.PopId()
+end
+if #Meteor.GetWhitelist() == 0 then
+Meteor.Text({ "No entries yet.", "Secondary" })
+end
+Meteor.End()
+Meteor.PushNoSave()
+Meteor.SameLine({ 4 })
+Meteor.InputText({ nil, "Username or user id" }, { text = Forms.FriendName })
+if Meteor.Plus({ "Add" }).clicked() then
+if Meteor.AddWhitelist(Forms.FriendName.value) then
+Forms.FriendName:set("")
+end
+end
+Meteor.End()
+Meteor.PopNoSave()
+Meteor.Group({ "Features" })
+for v, Feature in WhitelistFeatures do
+Meteor.Checkbox({ Feature.title, Feature.description }, { IsChecked = Demo.whitelist[Feature.key] })
+end
+Meteor.End()
+Meteor.End()
+end
+local function ProfilesTab()
+local Forms = Demo.forms
+RefreshProfiles()
+Meteor.Window({ "Profiles", 470, nil, nil, true })
+for v, Name in Demo.profiles do
+Meteor.PushId(Name)
+Meteor.SameLine({ 4, "SpaceBetween" })
+Meteor.Text({ Name })
+Meteor.SameLine({ 4 })
+if Meteor.Button({ "Save", "Confirm" }).clicked() then
 task.spawn(function()
-local ok, message = meteor.SaveProfile(name)
-refreshprofiles(true)
-meteor.Notify("Profiles", if ok then `Saved "{name}".` else message, 3)
+local Ok, Message = Meteor.SaveProfile(Name)
+RefreshProfiles(true)
+Meteor.Notify("Profiles", if Ok then `Saved "{Name}".` else Message, 3)
 end)
 end
-if meteor.Button({ "Load" }).clicked() then
+if Meteor.Button({ "Load" }).clicked() then
 task.spawn(function()
-local ok, message = meteor.LoadProfile(name)
-refreshprofiles(true)
-meteor.Notify("Profiles", if ok then `Loaded "{name}". {message or ""}` else message, 3)
+local Ok, Message = Meteor.LoadProfile(Name)
+RefreshProfiles(true)
+Meteor.Notify("Profiles", if Ok then `Loaded "{Name}". {Message or ""}` else Message, 3)
 end)
 end
-if meteor.Button({ "Export" }).clicked() then
+if Meteor.Button({ "Export" }).clicked() then
 task.spawn(function()
-local storage = internal._getStorage()
-local ok, data = pcall(storage.Load, storage, name)
-if ok and type(data) == "string" then
-internal._openTextScreen(`Export {name}`, data, nil)
+local Storage = Internal.GetStorage()
+local Ok, Data = pcall(Storage.Load, Storage, Name)
+if Ok and type(Data) == "string" then
+Internal.OpenTextScreen(`Export {Name}`, Data, nil)
 end
 end)
 end
-if meteor.Minus({ "Delete", true }).clicked() then
+if Meteor.Minus({ "Delete", true }).clicked() then
 task.spawn(function()
-meteor.DeleteProfile(name)
-refreshprofiles(true)
+Meteor.DeleteProfile(Name)
+RefreshProfiles(true)
 end)
 end
-meteor.End()
-meteor.End()
-meteor.PopId()
+Meteor.End()
+Meteor.End()
+Meteor.PopId()
 end
-if #demo.profiles == 0 then
-meteor.Text({ if demo.profilesLoading then "Loading..." else "No profiles yet.", "Secondary" })
+if #Demo.profiles == 0 then
+Meteor.Text({ if Demo.ProfilesLoading then "Loading..." else "No profiles yet.", "Secondary" })
 end
-meteor.Separator()
-meteor.PushNoSave()
-meteor.SameLine({ 4 })
-meteor.InputText({ nil, "Profile name" }, { text = forms.profileName })
-if meteor.Button({ "Create", nil, nil, "Create new profile" }).clicked() then
-local name = forms.profileName.value
+Meteor.Separator()
+Meteor.PushNoSave()
+Meteor.SameLine({ 4 })
+Meteor.InputText({ nil, "Profile name" }, { text = Forms.ProfileName })
+if Meteor.Button({ "Create", nil, nil, "Create new profile" }).clicked() then
+local Name = Forms.ProfileName.value
 task.spawn(function()
-local ok, message = meteor.SaveProfile(name)
-if ok then
-forms.profileName:set("")
+local Ok, Message = Meteor.SaveProfile(Name)
+if Ok then
+Forms.ProfileName:set("")
 end
-refreshprofiles(true)
-meteor.Notify("Profiles", if ok then `Created "{name}".` else message, 3)
+RefreshProfiles(true)
+Meteor.Notify("Profiles", if Ok then `Created "{Name}".` else Message, 3)
 end)
 end
-if meteor.Button({ "Import", nil, nil, "Import profile" }).clicked() then
-internal._openTextScreen("Import Profile", "", function(text)
-return meteor.ImportConfig(text)
+if Meteor.Button({ "Import", nil, nil, "Import profile" }).clicked() then
+Internal.OpenTextScreen("Import Profile", "", function(Text2)
+return Meteor.ImportConfig(Text2)
 end)
 end
-meteor.End()
-meteor.PopNoSave()
-meteor.End()
+Meteor.End()
+Meteor.PopNoSave()
+Meteor.End()
 end
-local function hudelements()
-local hud = demo.hud
-local stats = demo.stats
-local grey = meteor.HudColor(1)
-local lineheight = internal._rootConfig.TextSize + 2
-local y = 4
-if hud.watermark.value then
-meteor.HudText({ "Watermark", `Meteor Client {grey}{meteor.Version}</font>`, Vector2.new(0, 0), Vector2.new(4, y) })
+local function HudElements()
+local Hud2 = Demo.hud
+local Stats = Demo.stats
+local Grey = Meteor.HudColor(1)
+local LineHeight = Internal.RootConfig.TextSize + 2
+local Y = 4
+if Hud2.watermark.value then
+Meteor.HudText({ "Watermark", `Meteor Client {Grey}{Meteor.Version}</font>`, Vector2.new(0, 0), Vector2.new(4, Y) })
 end
-y += lineheight
-if hud.fps.value then
-meteor.HudText({ "FPS", `FPS: {grey}{stats.fps}</font>`, Vector2.new(0, 0), Vector2.new(4, y) })
+Y += LineHeight
+if Hud2.fps.value then
+Meteor.HudText({ "FPS", `FPS: {Grey}{Stats.fps}</font>`, Vector2.new(0, 0), Vector2.new(4, Y) })
 end
-y += lineheight
-if hud.tps.value then
-meteor.HudText({ "TPS", `TPS: {grey}{stats.tps}</font>`, Vector2.new(0, 0), Vector2.new(4, y) })
+Y += LineHeight
+if Hud2.tps.value then
+Meteor.HudText({ "TPS", `TPS: {Grey}{Stats.tps}</font>`, Vector2.new(0, 0), Vector2.new(4, Y) })
 end
-y += lineheight
-if hud.ping.value then
-meteor.HudText({ "Ping", `Ping: {grey}{stats.ping}</font>`, Vector2.new(0, 0), Vector2.new(4, y) })
+Y += LineHeight
+if Hud2.ping.value then
+Meteor.HudText({ "Ping", `Ping: {Grey}{Stats.ping}</font>`, Vector2.new(0, 0), Vector2.new(4, Y) })
 end
-y += lineheight
-if hud.speed.value then
-meteor.HudText({ "Speed", `Speed: {grey}{string.format("%.1f", stats.speed)}</font>`, Vector2.new(0, 0), Vector2.new(4, y) })
+Y += LineHeight
+if Hud2.speed.value then
+Meteor.HudText({ "Speed", `Speed: {Grey}{string.format("%.1f", Stats.speed)}</font>`, Vector2.new(0, 0), Vector2.new(4, Y) })
 end
-if hud.activeModules.value then
-meteor.ActiveModules({
+if Hud2.ActiveModules.value then
+Meteor.ActiveModules({
 "Active Modules",
-hud.sort.value,
-hud.colorMode.value,
-hud.moduleInfo.value,
-hud.showKeybind.value,
-hud.flatColor.value,
+Hud2.sort.value,
+Hud2.ColorMode.value,
+Hud2.ModuleInfo.value,
+Hud2.ShowKeybind.value,
+Hud2.FlatColor.value,
 Vector2.new(1, 0),
 Vector2.new(-4, 4),
-hud.rainbowSpeed.value,
-hud.rainbowSpread.value,
-hud.background.value,
+Hud2.RainbowSpeed.value,
+Hud2.RainbowSpread.value,
+Hud2.background.value,
 })
 end
-if hud.position.value then
-local position = stats.position
-meteor.HudText({ "Position", `Pos: {grey}{position.X}, {position.Y}, {position.Z}</font>`, Vector2.new(1, 1), Vector2.new(-4, -4) })
+if Hud2.position.value then
+local Position = Stats.position
+Meteor.HudText({ "Position", `Pos: {Grey}{Position.X}, {Position.Y}, {Position.Z}</font>`, Vector2.new(1, 1), Vector2.new(-4, -4) })
 end
-if hud.rotation.value then
-local yaw = stats.yaw
-local direction = if yaw >= -45 and yaw < 45 then "South +Z" elseif yaw >= 45 and yaw < 135 then "West -X" elseif yaw >= -135 and yaw < -45 then "East +X" else "North -Z"
-meteor.HudText({ "Rotation", `{direction} {grey}({string.format("%.1f", yaw)}, {string.format("%.1f", stats.pitch)})</font>`, Vector2.new(1, 1), Vector2.new(-4, -4 - lineheight) })
+if Hud2.rotation.value then
+local Yaw = Stats.yaw
+local Direction = if Yaw >= -45 and Yaw < 45 then "South +Z" elseif Yaw >= 45 and Yaw < 135 then "West -X" elseif Yaw >= -135 and Yaw < -45 then "East +X" else "North -Z"
+Meteor.HudText({ "Rotation", `{Direction} {Grey}({string.format("%.1f", Yaw)}, {string.format("%.1f", Stats.pitch)})</font>`, Vector2.new(1, 1), Vector2.new(-4, -4 - LineHeight) })
 end
 end
 return function()
-if demo == nil then
-setupdemo()
+if Demo == nil then
+SetupDemo()
 end
-meteor.Tab({ "Modules" })
-modulestab()
-meteor.End()
-meteor.Tab({ "Config" })
-configtab()
-meteor.End()
-meteor.Tab({ "GUI" })
-guitab()
-meteor.End()
-meteor.Tab({ "HUD" })
-hudtab()
-meteor.End()
-meteor.Tab({ "Friends" })
-friendstab()
-meteor.End()
-meteor.Tab({ "Profiles" })
-profilestab()
-meteor.End()
-hudelements()
+if not Meteor.Options or not Meteor.Options.Tabs or Meteor.Options.Tabs.Modules ~= false then
+Meteor.Tab({ if Meteor.Options and Meteor.Options.Tabs and type(Meteor.Options.Tabs.Modules) == "string" then Meteor.Options.Tabs.Modules else "Modules" })
+ModulesTab()
+Meteor.End()
 end
-end)(meteor)
+if not Meteor.Options or not Meteor.Options.Tabs or Meteor.Options.Tabs.Config ~= false then
+Meteor.Tab({ if Meteor.Options and Meteor.Options.Tabs and type(Meteor.Options.Tabs.Config) == "string" then Meteor.Options.Tabs.Config else "Config" })
+ConfigTab()
+Meteor.End()
+end
+if not Meteor.Options or not Meteor.Options.Tabs or Meteor.Options.Tabs.GUI ~= false then
+Meteor.Tab({ if Meteor.Options and Meteor.Options.Tabs and type(Meteor.Options.Tabs.GUI) == "string" then Meteor.Options.Tabs.GUI else "GUI" })
+GuiTab()
+Meteor.End()
+end
+if not Meteor.Options or not Meteor.Options.Tabs or Meteor.Options.Tabs.HUD ~= false then
+Meteor.Tab({ if Meteor.Options and Meteor.Options.Tabs and type(Meteor.Options.Tabs.HUD) == "string" then Meteor.Options.Tabs.HUD else "HUD" })
+HudTab()
+Meteor.End()
+end
+if not Meteor.Options or not Meteor.Options.Tabs or Meteor.Options.Tabs.Friends ~= false then
+Meteor.Tab({ if Meteor.Options and Meteor.Options.Tabs and type(Meteor.Options.Tabs.Friends) == "string" then Meteor.Options.Tabs.Friends else "Friends" })
+FriendsTab()
+Meteor.End()
+end
+if not Meteor.Options or not Meteor.Options.Tabs or Meteor.Options.Tabs.Profiles ~= false then
+Meteor.Tab({ if Meteor.Options and Meteor.Options.Tabs and type(Meteor.Options.Tabs.Profiles) == "string" then Meteor.Options.Tabs.Profiles else "Profiles" })
+ProfilesTab()
+Meteor.End()
+end
+HudElements()
+end
+end)(Meteor)
 
-local oldinit = meteor.Init
-function meteor.Init(...)
-local env = _G
+local Oldinit = Meteor.Init
+function Meteor.Init(Parent, Event, Options2)
+Meteor.Options = Options2 or {}
+local Env = _G
 if type(getgenv) == "function" then
-local ok, result = pcall(getgenv)
-if ok and type(result) == "table" then env = result end
+local Ok, Result = pcall(getgenv)
+if Ok and type(Result) == "table" then Env = Result end
 end
-local old = env.__meteor_demo_instance
-if old and old ~= meteor and old.Internal and old.Internal._started then
-pcall(old.Shutdown)
+local Old = Env.__meteor_demo_instance
+if Old and Old ~= Meteor and Old.Internal and Old.Internal.Started then
+pcall(Old.Shutdown)
 end
-local result = oldinit(...)
-pcall(function() env.__meteor_demo_instance = meteor end)
-return result
+local Result = Oldinit(Parent, Event)
+if Meteor.Options.DefaultTabs ~= false then
+Meteor:Connect(Meteor.ShowDemoWindow)
+end
+pcall(function() Env.__meteor_demo_instance = Meteor end)
+return Result
 end
 
-return meteor
+return Meteor
