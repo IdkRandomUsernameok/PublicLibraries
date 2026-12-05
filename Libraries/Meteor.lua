@@ -4605,7 +4605,7 @@ Widget._settingTitles = {}
 Widget._createOrder = NextCreateOrder()
 local Row2 = Internal.BuildModuleRow(Widget, nil)
 Widget._mainRow = Row2
-local Inline = Meteor.Options and Meteor.Options.InlineModuleSettings ~= false
+local Inline = Meteor.Options and Meteor.Options.InlineModuleSettings == true
 local Holder2
 if Inline then
 Holder2 = Widgets.Frame({ Name = "ModuleWithSettings", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y })
@@ -8936,7 +8936,7 @@ ModuleWidget._settingTitles[Title2(Setting[2])] = true
 end
 end
 end
-if Functional[Name] or ModuleWidget.IsScreenOpen() or (Meteor.Options and Meteor.Options.InlineModuleSettings ~= false) then
+if Functional[Name] or ModuleWidget.IsScreenOpen() or (Meteor.Options and Meteor.Options.InlineModuleSettings == true) then
 local Values = Demo.values[ModuleTitle]
 if Values == nil then
 Values = {}
@@ -8964,7 +8964,7 @@ Hidden[ModuleTitle] = true
 end
 for v, Category in Categories do
 Meteor.PushId(Category.Name)
-Meteor.Window({ Category.Name, if Meteor.Options and Meteor.Options.InlineModuleSettings ~= false then 300 else nil, nil, Icons[Category.Name] })
+Meteor.Window({ Category.Name, if Meteor.Options and Meteor.Options.InlineModuleSettings == true then 300 else nil, nil, Icons[Category.Name] })
 for v, Entry in Category.Modules do
 RenderModule(Entry, Hidden)
 end
