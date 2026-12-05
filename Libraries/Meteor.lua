@@ -129,7 +129,7 @@ local Internal = (function(Meteor)
 
 local Internal = {}
 
-Internal.Version = "1.5"
+Internal.Version = "26.2-35"
 
 Internal.Started = false
 Internal.Shutdown = false
@@ -2919,6 +2919,8 @@ function Row2.SetLabelWidth(Width)
 if Inline then
 return
 end
+local Available2 = Row.AbsoluteSize.X / math.max(Widgets.Scale(), 0.1)
+if Available2 > 0 then Width = math.min(Width, math.max(0, Available2 * 0.48)) end
 Label.Size = UDim2.new(0, Width, 1, 0)
 Content.Position = UDim2.fromOffset(Width, 0)
 Content.Size = UDim2.new(1, -(Width + ResetWidth), 1, 0)
@@ -4248,15 +4250,15 @@ local Pad = 4
 local X, Y = Pad, TopBarHeight + Pad
 for v, Widget in List do
 local Width = Widget._width or 150
-if X + Width > GuiSize.X then
-X = Pad
-Y += 40
-end
 if Widget.state.position.value == nil then
 Widget._position = Vector2.new(X, Y)
 Widget._parts.Window.Position = UDim2.fromOffset(X, Y)
 end
 X += Width + Pad
+end
+local Parent = List[1] and List[1]._parts.Window.Parent
+if Parent and Parent:IsA("ScrollingFrame") then
+Parent.CanvasSize = UDim2.fromOffset(math.max(GuiSize.X, X), 0)
 end
 end
 end)
@@ -4278,7 +4280,12 @@ end,
 Generate = function(Widget)
 local Config = Widget.Config
 Widget._createOrder = NextCreateOrder()
-local Page = Widgets.Frame({ Name = "Tab", Size = UDim2.fromScale(1, 1), Visible = false })
+local Page = Widgets.New("ScrollingFrame", {
+Name = "Tab", Size = UDim2.fromScale(1, 1), Visible = false,
+BackgroundTransparency = 1, BorderSizePixel = 0,
+ScrollingDirection = Enum.ScrollingDirection.X, ScrollBarThickness = 6,
+CanvasSize = UDim2.new(0, 0, 0, 0),
+})
 local Loose = Widgets.Frame({
 Name = "Loose",
 AnchorPoint = Vector2.new(0, 1),
@@ -8957,7 +8964,7 @@ Hidden[ModuleTitle] = true
 end
 for v, Category in Categories do
 Meteor.PushId(Category.Name)
-Meteor.Window({ Category.Name, nil, nil, Icons[Category.Name] })
+Meteor.Window({ Category.Name, if Meteor.Options and Meteor.Options.InlineModuleSettings ~= false then 300 else nil, nil, Icons[Category.Name] })
 for v, Entry in Category.Modules do
 RenderModule(Entry, Hidden)
 end
@@ -9299,6 +9306,23 @@ HudElements()
 end
 end)(Meteor)
 
+local Oldconnect = Meteor.Connect
+local Demodisconnect
+function Meteor:Connect(Callback)
+if Callback == Meteor.ShowDemoWindow then
+if Demodisconnect then return function() end end
+Demodisconnect = Oldconnect(self, Callback)
+return function()
+if Demodisconnect then
+local Disconnect = Demodisconnect
+Demodisconnect = nil
+Disconnect()
+end
+end
+end
+return Oldconnect(self, Callback)
+end
+
 local Oldinit = Meteor.Init
 function Meteor.Init(Parent, Event, Options2)
 Meteor.Options = Options2 or {}
@@ -9308,7 +9332,7 @@ local Ok, Result = pcall(getgenv)
 if Ok and type(Result) == "table" then Env = Result end
 end
 local Old = Env.__meteor_demo_instance
-if Old and Old ~= Meteor and Old.Internal and Old.Internal.Started then
+if Old and Old ~= Meteor and Old.Internal and (Old.Internal["_started"] or Old.Internal.Started) then
 pcall(Old.Shutdown)
 end
 local Result = Oldinit(Parent, Event)
